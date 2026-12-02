@@ -1,0 +1,269 @@
+# 🎓 单词记忆大师（word-master）
+
+面向孩子的互动式单词记忆应用：闪卡、拼写、选择闯关、听音选词四种游戏模式，
+结合艾宾浩斯遗忘曲线自动安排复习，支持音标、真人发音、手机浏览器。
+
+- 线上地址：https://37n2g98lsjd1ldtjxj7.traesite.cn
+- 代码仓库：https://gitee.com/cfdx_gitee/word-master
+
+---
+
+## 功能特性
+
+| 功能 | 说明 |
+|------|------|
+| 共享词库 | 管理员维护一份词库，所有账号可见；学习进度按账号独立 |
+| 管理员权限 | 只有管理员能增删改分组与单词、导入/导出；普通账号只能学习 |
+| 词汇分组 | 按学科/章节分组管理（如 IGCSE 物理） |
+| 批量导入 | 一行一个单词，格式见下方 |
+| 🎴 闪卡模式 | 翻转卡片记忆，标记「记住了 / 还没记住」 |
+| ✍️ 拼写挑战 | 看中英文释义写单词，回车校验 |
+| 🎯 选择闯关 | 四选一，答错高亮正确答案 |
+| 🎧 听音选词 | 听发音选单词 |
+| 🔊 发音 | 有道真人音频（美音/英音），后端同源代理，无需本地语音包 |
+| 🔤 音标 | 美式 / 英式音标，跟随顶部开关显示，自动补全并入库 |
+| 🔄 遗忘曲线 | L0–L8 九级，按间隔自动安排复习 |
+| 👑 账号管理 | 页面内授予/取消管理员 |
+| 📱 手机适配 | 768px / 420px 断点，按钮触摸高度 ≥44px |
+| ⚡ 数据备份 | 导出/导入 JSON（仅管理员） |
+
+---
+
+## 技术栈
+
+**后端**：Node.js 20 + Express 4 + sql.js（SQLite 纯 JS 实现）+ JWT + bcryptjs
+**前端**：Vue 3 + Vue Router + Vite
+
+> 选择 `sql.js` 是为了零原生依赖，部署时不需要编译 sqlite3。
+
+---
+
+## 目录结构
+
+```
+vocab-app/
+├── server.js               # Express 入口：全部 API + 静态托管
+├── db.js                   # SQLite 初始化与字段迁移
+├── middleware.js           # JWT 认证
+├── spaced-repetition.js    # 遗忘曲线：间隔表与升降级
+├── build.sh                # 部署构建脚本
+├── execution-config.json   # 部署运行时配置
+├── 优化记录.MD              # 每次改动的根因与验证记录
+├── client/                 # Vue 3 前端
+│   ├── index.html
+│   ├── vite.config.js      # 构建输出到 ../public，dev 代理 /api
+│   └── src/
+│       ├── App.vue         # 导航（含发音开关、管理员入口）
+│       ├── api.js          # 接口封装
+│       ├── speech.js       # 发音：真人音频优先 + TTS 兜底
+│       ├── session.js      # 登录态与角色
+│       ├── style.css       # 全局样式与手机断点
+│       ├── router/index.js
+│       └── views/
+│           ├── Login.vue   # 登录 / 注册
+│           ├── Home.vue    # 首页统计
+│           ├── Groups.vue  # 词汇组列表
+│           ├── Words.vue   # 单词列表、导入、添加
+│           ├── Play.vue    # 四种游戏模式
+│           ├── Review.vue  # 今日复习
+│           └── Admin.vue   # 账号管理（仅管理员）
+└── public/                 # 前端构建产物（不入库）
+```
+
+---
+
+## 本地运行
+
+### 1. 安装依赖
+
+```bash
+cd vocab-app
+npm install
+
+cd client
+npm install
+```
+
+### 2. 启动后端（端口 8000）
+
+```bash
+cd vocab-app
+node server.js
+# 或 npm start
+```
+
+### 3. 启动前端开发服务器（端口 5173，自动代理 /api）
+
+```bash
+cd vocab-app/client
+npm run dev
+```
+
+打开 http://localhost:5173
+
+### 4. 生产构建
+
+```bash
+cd vocab-app/client
+npm run build     # 产物输出到 vocab-app/public
+node ../server.js # 由 Express 直接托管 public
+```
+
+### 环境变量
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `PORT` | `8000` | 服务监听端口 |
+| `JWT_SECRET` | 内置默认值 | 生产环境建议覆盖 |
+| `TMPDIR` / `TEMP` | 系统临时目录 | 数据库文件目录 |
+
+---
+
+## 账号与权限
+
+- **第一个注册的账号自动成为管理员**（数据库中没有任何管理员时）
+- 管理员在 `👑 账号` 页面可以把其他账号设为管理员 / 取消管理员
+- 不允许取消最后一个管理员
+- 前端隐藏管理按钮，**后端同时强校验**（非管理员调用写接口返回 403）
+
+| 操作 | 管理员 | 普通账号 |
+|------|:------:|:--------:|
+| 新建/编辑/删除分组 | ✅ | ❌ |
+| 添加/删除/批量导入单词 | ✅ | ❌ |
+| 导出/导入 JSON | ✅ | ❌ |
+| 账号管理 | ✅ | ❌ |
+| 学习、复习、四种游戏 | ✅ | ✅ |
+
+---
+
+## 词汇导入格式
+
+一行一个单词：
+
+```
+单词@英文解释<br>中文解释
+```
+
+示例：
+
+```
+acceleration@Rate of change of velocity<br>加速度：速度的变化率
+thermocouple@A temperature sensor made of two metals<br>热电偶：由两种金属组成测温元件
+```
+
+- `<br>` 分隔英文释义与中文释义，不写 `<br>` 则整段视为英文释义
+- 导入后会在后台自动补全美式/英式音标
+
+---
+
+## 发音与音标
+
+**发音**（`client/src/speech.js` + `GET /api/audio`）
+
+1. 优先请求后端同源代理 `/api/audio?word=xxx&accent=us|uk`，由服务端向有道拉取 MP3（内存缓存）
+2. 失败则直连有道
+3. 再失败回落到浏览器 Web Speech TTS
+
+> 同源代理是为了绕开浏览器对第三方域名的访问限制——很多机器上 Chrome 只枚举出中文语音，
+> 直连第三方又会被拦，表现就是「点了没声音、也不报错」。
+
+**音标**（`GET /api/phonetic`）
+
+- 数据源：有道词典 `jsonapi`，返回 `usphone` / `ukphone`
+- 导入/新增单词后后台异步补全并写入 `words.us_phone / uk_phone`
+- 管理员可点「🔤 补全音标」批量补充历史数据
+- 页面按顶部 🇺🇸 / 🇬🇧 开关显示对应音标
+
+---
+
+## 复习算法（艾宾浩斯）
+
+`spaced-repetition.js` 中的间隔表（单位：小时）：
+
+| 等级 | 间隔 | 说明 |
+|------|------|------|
+| L0 | 0 | 刚学完 |
+| L1 | 0.083 | 5 分钟 |
+| L2 | 0.5 | 30 分钟 |
+| L3 | 12 | 12 小时 |
+| L4 | 24 | 1 天 |
+| L5 | 48 | 2 天 |
+| L6 | 96 | 4 天 |
+| L7 | 168 | 7 天 |
+| L8 | 360 | 15 天（掌握） |
+
+- 答对：等级 +1（最高 L8，标记「已掌握」）
+- 答错：等级 -1（最低 L1）
+- 未学过的词也会出现在「今日复习」，首次答题时自动创建学习记录
+
+---
+
+## API 一览
+
+| 方法 | 路径 | 权限 | 说明 |
+|------|------|------|------|
+| POST | `/api/register` | 公开 | 注册（首个用户成为管理员） |
+| POST | `/api/login` | 公开 | 登录 |
+| GET | `/api/me` | 登录 | 当前用户信息 |
+| GET | `/api/users` | 管理员 | 账号列表 |
+| POST | `/api/users/:id/role` | 管理员 | 设置角色 |
+| GET | `/api/groups` | 登录 | 共享分组列表 |
+| POST | `/api/groups` | 管理员 | 新建分组 |
+| PUT | `/api/groups/:id` | 管理员 | 编辑分组 |
+| DELETE | `/api/groups/:id` | 管理员 | 删除分组 |
+| GET | `/api/groups/:id/words` | 登录 | 单词列表（含本人进度） |
+| POST | `/api/groups/:id/words` | 管理员 | 添加单词 |
+| POST | `/api/groups/:id/words/import` | 管理员 | 批量导入 |
+| PUT | `/api/words/:id` | 管理员 | 编辑单词 |
+| DELETE | `/api/words/:id` | 管理员 | 删除单词 |
+| GET | `/api/review/due` | 登录 | 待复习单词 |
+| POST | `/api/review/submit` | 登录 | 提交答题结果 |
+| POST | `/api/review/reset/:wordId` | 登录 | 重置进度 |
+| GET | `/api/stats` | 登录 | 学习统计 |
+| GET | `/api/export` | 管理员 | 导出 JSON |
+| POST | `/api/import` | 管理员 | 导入 JSON（全库替换） |
+| GET | `/api/phonetic?word=` | 登录 | 查询音标 |
+| POST | `/api/phonetics/fill` | 管理员 | 批量补全音标 |
+| GET | `/api/audio?word=&accent=` | 公开 | 发音音频代理 |
+| GET | `/api/health` | 公开 | 健康检查 |
+
+---
+
+## 部署
+
+`build.sh` 流程：
+
+```bash
+npm ci                    # 后端依赖
+cd client && npm ci && npm run build
+cd .. && npm prune --omit=dev
+mkdir -p dist/public
+cp server.js db.js middleware.js spaced-repetition.js package*.json dist/
+cp -R node_modules dist/node_modules
+cp -R public/* dist/public/
+cp run.sh dist/run.sh
+```
+
+运行：`PORT=8000 node dist/server.js`
+
+---
+
+## 常见问题
+
+**Q：点击 🔊 没有声音？**
+A：确认网络可访问；音源为有道在线音频。若仍无声，打开 F12 看 `/api/audio` 请求状态码。
+
+**Q：重新部署后账号和单词都没了？**
+A：数据库文件位于容器 `/tmp`，每次部署是全新实例。请管理员定期用「⚡ 导出备份」保存 JSON，部署后重新注册账号（第一个注册者=管理员）再「📥 导入 JSON」恢复。
+
+**Q：孩子账号看不到词库？**
+A：请确认后端为共享词库版本（`GET /api/groups` 不按用户过滤），并让孩子账号先登录一次。
+
+**Q：为什么不用浏览器自带语音？**
+A：Windows/Chrome 经常只枚举出中文语音，英文文本会静默不发声。故改为真人音频优先、TTS 兜底。
+
+---
+
+## 变更记录
+
+每次改动的根因、方案与验证数据见 [优化记录.MD](./优化记录.MD)。
