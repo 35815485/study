@@ -1,0 +1,18 @@
+# 依赖
+node_modules/
+client/node_modules/
+
+# 构建产物（由 build.sh / vite 生成）
+public/
+dist/
+
+# 本地数据与临时文件
+data/
+*.db
+*.log
+*.zip
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store

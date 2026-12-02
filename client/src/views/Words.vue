@@ -1,0 +1,209 @@
+<template>
+  <div class="container">
+    <div class="flex justify-between items-center">
+      <div>
+        <button class="btn btn-ghost btn-sm mb-8" @click="$router.push('/groups')">← 返回分组</button>
+        <h1>{{ group?.name || '加载中...' }}</h1>
+        <p class="text-light">{{ group?.description }}</p>
+      </div>
+      <button v-if="isAdmin" class="btn btn-primary" @click="showImport = true">📥 批量导入</button>
+    </div>
+
+    <!-- 游戏快捷按钮 -->
+    <div class="card mt-16 flex gap-8 flex-wrap">
+      <button class="btn btn-primary" @click="startGame('flashcard')">🎴 闪卡模式</button>
+      <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
+      <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
+      <button class="btn btn-primary" @click="startGame('listening')">🎧 听音选词</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 添加单词</button>
+    </div>
+
+    <!-- 手动添加表单 -->
+    <div class="card mt-16" v-if="showAdd">
+      <h3>添加单个单词</h3>
+      <div class="add-form mt-16">
+        <input v-model="newWord.word" class="input" placeholder="单词 (如 acceleration)">
+        <input v-model="newWord.englishDef" class="input" placeholder="英文解释">
+        <input v-model="newWord.chineseDef" class="input" placeholder="中文解释">
+        <button class="btn btn-primary" @click="addWord">添加</button>
+      </div>
+    </div>
+
+    <!-- 词汇列表 -->
+    <h2 class="mt-24">词汇列表 ({{ words.length }})</h2>
+    <div class="words-list mt-16">
+      <div v-for="w in words" :key="w.id" class="card word-item">
+        <div class="word-main">
+          <div class="word-top">
+            <div class="word-name">{{ w.word }}</div>
+            <span v-if="phoneOf(w)" class="word-phone">{{ phoneOf(w) }}</span>
+            <button class="speak-btn" @click.stop="speak(w.word)" title="朗读">🔊</button>
+            <span v-if="w.mastered" class="badge-mastered">已掌握</span>
+            <span v-else-if="w.level > 0" class="level-badge"
+              :style="{ background: levelColors[Math.min(w.level, 8)] }">
+              L{{ w.level }}
+            </span>
+          </div>
+          <div class="word-def">{{ w.english_def }}</div>
+          <div class="word-def cn">{{ w.chinese_def }}</div>
+          <div class="word-stats text-light">
+            答对 {{ w.correct_count || 0 }} · 答错 {{ w.wrong_count || 0 }}
+            <span v-if="w.next_review"> · 下次复习: {{ formatTime(w.next_review) }}</span>
+          </div>
+        </div>
+        <div class="word-actions" v-if="isAdmin">
+          <button class="btn btn-error btn-sm" @click="deleteWord(w.id)">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 批量导入弹窗 -->
+    <div class="modal" v-if="showImport" @click.self="showImport = false">
+      <div class="modal-content card">
+        <h2>📥 批量导入词汇</h2>
+        <p class="text-light mt-8">格式：<code>单词@英文解释&lt;br&gt;中文解释</code>，每行一个</p>
+        <textarea v-model="importText" class="input mt-16" rows="10"
+          placeholder="acceleration@Rate of change of velocity<br>加速度：速度的变化率&#10;accuracy@How close a measurement is<br>准确度..."></textarea>
+        <div class="flex gap-8 mt-16">
+          <button class="btn btn-ghost flex-1" @click="showImport = false">取消</button>
+          <button class="btn btn-primary flex-1" @click="doImport">导入</button>
+        </div>
+        <div v-if="importResult" class="mt-16 text-center">
+          <span class="text-success">✅ 成功导入 {{ importResult.success }} 个</span>
+          <span v-if="importResult.failed > 0" class="text-error ml-8">❌ 失败 {{ importResult.failed }} 个</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api.js'
+import { speak as playSpeak, preloadVoices, getAccent } from '../speech.js'
+import { isAdmin } from '../session.js'
+
+const route = useRoute()
+const router = useRouter()
+const groupId = route.params.id
+
+const group = ref(null)
+const words = ref([])
+const showImport = ref(false)
+const showAdd = ref(false)
+const importText = ref('')
+const importResult = ref(null)
+const newWord = ref({ word: '', englishDef: '', chineseDef: '' })
+
+const levelColors = [
+  '#94a3b8', '#ef4444', '#f97316', '#f59e0b', '#84cc16',
+  '#22c55e', '#10b981', '#14b8a6', '#6366f1'
+]
+
+const accent = ref(getAccent())
+
+// 按顶部英/美开关显示对应音标
+function phoneOf(w) {
+  const raw = accent.value === 'uk' ? w.uk_phone : w.us_phone
+  return raw ? `/${raw}/` : ''
+}
+
+onMounted(async () => { preloadVoices(); await loadData() })
+
+async function loadData() {
+  try {
+    const allGroups = await api.getGroups()
+    group.value = allGroups.find(g => g.id == groupId)
+    words.value = await api.getWords(groupId)
+  } catch (e) {
+    alert(e.message)
+    router.push('/groups')
+  }
+}
+
+function startGame(mode) {
+  router.push(`/play/${mode}/${groupId}`)
+}
+
+function toggleAddForm() {
+  showAdd.value = !showAdd.value
+}
+
+async function addWord() {
+  if (!newWord.value.word) return
+  try {
+    await api.createWord(groupId, newWord.value.word, newWord.value.englishDef, newWord.value.chineseDef)
+    newWord.value = { word: '', englishDef: '', chineseDef: '' }
+    await loadData()
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+async function deleteWord(id) {
+  if (!confirm('确定删除这个单词？')) return
+  await api.deleteWord(id)
+  await loadData()
+}
+
+async function doImport() {
+  try {
+    importResult.value = null
+    const result = await api.importWords(groupId, importText.value)
+    importResult.value = result
+    await loadData()
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+async function speak(text) {
+  try { await playSpeak(text) } catch (e) { alert('语音播放失败: ' + e.message) }
+}
+
+function formatTime(isoStr) {
+  if (!isoStr) return ''
+  const d = new Date(isoStr)
+  const now = new Date()
+  const diff = d - now
+  if (diff < 0) return '已到期'
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return mins + ' 分钟后'
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return hours + ' 小时后'
+  const days = Math.floor(hours / 24)
+  return days + ' 天后'
+}
+</script>
+
+<style scoped>
+.add-form { display: flex; flex-direction: column; gap: 10px; }
+.words-list { display: flex; flex-direction: column; gap: 12px; }
+.word-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.word-main { flex: 1; }
+.word-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.word-name { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+.word-phone { color: var(--text-light); font-size: 0.95rem; font-family: 'Segoe UI', 'Lucida Sans Unicode', sans-serif; }
+.speak-btn { font-size: 1.2rem; padding: 2px 6px; }
+.speak-btn:hover { transform: scale(1.1); }
+.badge-mastered {
+  background: var(--success); color: white;
+  font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+}
+.word-def { color: var(--text); font-size: 0.95rem; margin: 2px 0; }
+.word-def.cn { color: var(--text-light); }
+.word-stats { font-size: 0.8rem; margin-top: 8px; }
+.word-actions { display: flex; gap: 8px; }
+
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+}
+.modal-content { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+.text-success { color: var(--success); font-weight: 600; }
+.text-error { color: var(--error); font-weight: 600; }
+code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+</style>

@@ -1,0 +1,113 @@
+// SQLite 数据库初始化 - 使用 sql.js（纯 JS + WASM，零原生依赖）
+const initSqlJs = require('sql.js');
+const path = require('path');
+const fs = require('fs');
+
+// 数据库文件存到可写目录（部署环境必须用 /tmp，本地用 data 目录）
+const DATA_DIR = process.env.TMPDIR || process.env.TEMP ||
+  (process.platform === 'win32' ? path.join(__dirname, 'data') : '/tmp');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const dbPath = path.join(DATA_DIR, 'vocab.db');
+
+let _db = null;
+let _SQL = null;
+
+async function initDatabase() {
+  _SQL = await initSqlJs();
+
+  // 尝试从文件加载已有数据库
+  if (fs.existsSync(dbPath)) {
+    const fileBuffer = fs.readFileSync(dbPath);
+    _db = new _SQL.Database(fileBuffer);
+  } else {
+    _db = new _SQL.Database();
+  }
+
+  // 创建所有表（sql.js 不支持 IF NOT EXISTS 的某些语法，先检查表是否存在）
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS groups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL,
+      word TEXT NOT NULL,
+      english_def TEXT NOT NULL,
+      chinese_def TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (group_id) REFERENCES groups(id)
+    )
+  `);
+
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS learning_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      word_id INTEGER NOT NULL,
+      level INTEGER DEFAULT 0,
+      correct_count INTEGER DEFAULT 0,
+      wrong_count INTEGER DEFAULT 0,
+      last_reviewed TEXT,
+      next_review TEXT,
+      mastered INTEGER DEFAULT 0,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (word_id) REFERENCES words(id),
+      UNIQUE(user_id, word_id)
+    )
+  `);
+
+  // ===== 平滑迁移：补充新字段（已存在则跳过） =====
+  const hasColumn = (table, column) => {
+    const res = _db.exec(`PRAGMA table_info(${table})`);
+    if (!res || res.length === 0) return false;
+    const nameIdx = res[0].columns.indexOf('name');
+    return res[0].values.some(row => row[nameIdx] === column);
+  };
+
+  if (!hasColumn('users', 'role')) {
+    _db.run("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");
+  }
+  if (!hasColumn('words', 'us_phone')) {
+    _db.run("ALTER TABLE words ADD COLUMN us_phone TEXT DEFAULT ''");
+  }
+  if (!hasColumn('words', 'uk_phone')) {
+    _db.run("ALTER TABLE words ADD COLUMN uk_phone TEXT DEFAULT ''");
+  }
+
+  saveDatabase();
+  return _db;
+}
+
+function saveDatabase() {
+  if (!_db) return;
+  const data = _db.export();
+  const buffer = Buffer.from(data);
+  fs.writeFileSync(dbPath, buffer);
+}
+
+function getDb() {
+  return _db;
+}
+
+function getSql() {
+  return _SQL;
+}
+
+module.exports = { initDatabase, saveDatabase, getDb, getSql };

@@ -1,0 +1,479 @@
+<template>
+  <div class="container">
+    <!-- 返回 -->
+    <button class="btn btn-ghost btn-sm mb-16" @click="exit">← 退出游戏</button>
+
+    <!-- 空状态 -->
+    <div v-if="words.length === 0" class="card text-center">
+      <p class="text-light">这个分组里还没有单词，先去添加吧！</p>
+      <button class="btn btn-primary mt-16" @click="exit">返回</button>
+    </div>
+
+    <!-- 游戏主界面 -->
+    <div v-else-if="!finished">
+      <!-- 进度条 -->
+      <div class="card progress-card">
+        <div class="flex justify-between items-center mb-8">
+          <strong>{{ modeTitle }}</strong>
+          <span class="text-light">{{ currentIdx + 1 }} / {{ words.length }}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: ((currentIdx) / words.length * 100) + '%' }"></div>
+        </div>
+        <div class="stats-mini mt-8 flex gap-16 text-light">
+          <span>✅ {{ correctCount }}</span>
+          <span>❌ {{ wrongCount }}</span>
+        </div>
+      </div>
+
+      <!-- 语音状态提示 -->
+      <div v-if="speechError" class="card mt-8 error-tip">⚠️ {{ speechError }}</div>
+
+      <!-- ========== 闪卡模式 ========== -->
+      <div v-if="mode === 'flashcard'" class="game-area mt-16">
+        <!-- 闪卡：点击卡片翻；按钮独立，不冒泡 -->
+        <div class="flip-card" :class="{ flipped: flipped }">
+          <div class="flip-card-inner" @click="flipped = !flipped">
+            <div class="flip-card-front">
+              <div class="word-big">{{ currentWord.word }}</div>
+              <div v-if="phoneOf(currentWord)" class="word-phone">{{ phoneOf(currentWord) }}</div>
+              <button class="btn btn-ghost btn-sm speak-btn mt-16" 
+                @click.stop="playSpeak(currentWord.word)">🔊 听发音</button>
+              <div class="text-sub mt-16 text-center">点击卡片查看解释</div>
+            </div>
+            <div class="flip-card-back">
+              <div class="def-en">{{ currentWord.english_def }}</div>
+              <div class="def-cn mt-8">{{ currentWord.chinese_def }}</div>
+              <div class="text-sub mt-16 text-center">👆 点击卡片翻回</div>
+            </div>
+          </div>
+        </div>
+        <!-- 独立按钮区域，完全阻止冒泡 -->
+        <div class="flex justify-center gap-8 mt-24" @click.stop>
+          <button class="btn btn-error btn-lg" 
+            :class="{ 'btn-disabled': !flipped }"
+            :disabled="!flipped"
+            @click="handleAnswer(false)">❌ 还没记住</button>
+          <button class="btn btn-success btn-lg" 
+            :class="{ 'btn-disabled': !flipped }"
+            :disabled="!flipped"
+            @click="handleAnswer(true)">✅ 记住了</button>
+        </div>
+        <div v-if="!flipped" class="text-center text-light mt-16">👆 先点一下卡片，翻过来看到解释后再选</div>
+      </div>
+
+      <!-- ========== 拼写挑战 ========== -->
+      <div v-else-if="mode === 'spelling'" class="game-area mt-16">
+        <div class="card spelling-card text-center">
+          <div class="def-en">{{ currentWord.english_def }}</div>
+          <div class="def-cn mt-8">{{ currentWord.chinese_def }}</div>
+          <button class="btn btn-ghost btn-sm mt-16" @click="playSpeak(currentWord.word)">🔊 听发音提示</button>
+        </div>
+        <div class="card mt-16">
+          <label class="block mb-8 font-bold">请输入单词：</label>
+          <input v-model="userInput" ref="spellingInput" class="input input-lg"
+            :disabled="answered"
+            @keyup.enter="handleCheckSpelling"
+            placeholder="输入你听到的单词..."
+            :class="{ 'input-correct': answered && isCorrect, 'input-wrong': answered && !isCorrect }">
+          <div v-if="answered" class="feedback mt-16" :class="isCorrect ? 'correct' : 'wrong'">
+            {{ isCorrect ? '🎉 太棒了！' : `😅 正确答案是: ${currentWord.word}` }}
+          </div>
+          <div class="flex gap-8 mt-16">
+            <button v-if="!answered" class="btn btn-primary flex-1 btn-lg" @click="handleCheckSpelling">检查</button>
+            <button v-else class="btn btn-primary flex-1 btn-lg" @click="goNext">下一个 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 选择闯关 ========== -->
+      <div v-else-if="mode === 'choice'" class="game-area mt-16">
+        <div class="card text-center">
+          <div class="def-en">{{ currentWord.english_def }}</div>
+          <div class="def-cn mt-8">{{ currentWord.chinese_def }}</div>
+          <button class="btn btn-ghost btn-sm mt-16" @click="playSpeak(currentWord.word)">🔊 听发音</button>
+        </div>
+        <div class="choices-grid mt-16">
+          <button v-for="(opt, i) in choices" :key="'c' + i"
+            class="choice-btn card"
+            :class="choiceClass(i)"
+            :disabled="answered"
+            @click="handleChoose(i)">
+            <span class="opt-letter">{{ String.fromCharCode(65 + i) }}</span>
+            <span class="opt-text">{{ opt }}</span>
+          </button>
+        </div>
+        <div v-if="answered" class="choice-feedback" :class="isCorrect ? 'correct' : 'wrong'">
+          {{ isCorrect ? '🎉 对了！' : `😅 正确答案是 ${currentWord.word}` }}
+        </div>
+        <div class="text-center mt-16">
+          <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
+        </div>
+      </div>
+
+      <!-- ========== 听音选词 ========== -->
+      <div v-else-if="mode === 'listening'" class="game-area mt-16">
+        <div class="card text-center">
+          <button class="btn btn-primary btn-lg play-sound" @click="playSpeak(currentWord.word)">
+            🔊 点击听发音
+          </button>
+          <div class="text-light mt-16">听完后从下面选择正确的单词</div>
+        </div>
+        <div class="choices-grid mt-16">
+          <button v-for="(opt, i) in choices" :key="'l' + i"
+            class="choice-btn card"
+            :class="choiceClass(i)"
+            :disabled="answered"
+            @click="handleChoose(i)">
+            <span class="opt-letter">{{ String.fromCharCode(65 + i) }}</span>
+            <span class="opt-text">{{ opt }}</span>
+          </button>
+        </div>
+        <div v-if="answered" class="choice-feedback" :class="isCorrect ? 'correct' : 'wrong'">
+          {{ isCorrect ? '🎉 对了！' : `😅 正确答案是 ${currentWord.word}` }}
+        </div>
+        <div class="text-center mt-16">
+          <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 完成 -->
+    <template v-else>
+      <div class="card finish-card text-center">
+        <div class="finish-icon">🏆</div>
+        <h2>太棒啦！完成了！</h2>
+        <div class="mt-16 finish-stats">
+          <div class="finish-stat">
+            <div class="finish-num correct">{{ correctCount }}</div>
+            <div class="text-light">答对</div>
+          </div>
+          <div class="finish-stat">
+            <div class="finish-num wrong">{{ wrongCount }}</div>
+            <div class="text-light">答错</div>
+          </div>
+          <div class="finish-stat">
+            <div class="finish-num">{{ accuracy }}%</div>
+            <div class="text-light">正确率</div>
+          </div>
+        </div>
+        <div class="flex gap-8 mt-24">
+          <button class="btn btn-ghost flex-1" @click="exit">返回</button>
+          <button class="btn btn-primary flex-1" @click="restart">🔄 再来一轮</button>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api.js'
+import { speak, preloadVoices, listVoices, getAccent } from '../speech.js'
+
+const route = useRoute()
+const router = useRouter()
+const mode = route.params.mode
+const groupId = route.params.groupId
+
+const words = ref([])
+const currentIdx = ref(0)
+const correctCount = ref(0)
+const wrongCount = ref(0)
+const finished = ref(false)
+const flipped = ref(false)
+const userInput = ref('')
+const answered = ref(false)
+const isCorrect = ref(false)
+const selectedChoice = ref(-1)
+const choices = ref([])
+const spellingInput = ref(null)
+const speechError = ref('')
+const isProcessing = ref(false) // 防重入锁
+
+const modeTitle = computed(() => ({
+  flashcard: '🎴 闪卡模式',
+  spelling: '✍️ 拼写挑战',
+  choice: '🎯 选择闯关',
+  listening: '🎧 听音选词'
+}[mode] || '游戏'))
+
+const currentWord = computed(() => words.value[currentIdx.value] || {})
+
+const accent = ref(getAccent())
+
+// 按英/美开关显示音标
+function phoneOf(w) {
+  if (!w) return ''
+  const raw = accent.value === 'uk' ? w.uk_phone : w.us_phone
+  return raw ? `/${raw}/` : ''
+}
+
+const accuracy = computed(() => {
+  const total = correctCount.value + wrongCount.value
+  return total > 0 ? Math.round(correctCount.value / total * 100) : 0
+})
+
+// ========== 语音 ==========
+
+async function playSpeak(text) {
+  speechError.value = ''
+  const result = await speak(text)
+  if (result.error) {
+    speechError.value = '⚠️ 发音失败: ' + result.error
+  }
+}
+
+async function checkVoices() {
+  await preloadVoices()
+  const voices = listVoices()
+  const enVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'))
+  console.log('[voices] 总共', voices.length, '个, 英文', enVoices.length, '个')
+}
+
+// ========== 生命周期 ==========
+
+onMounted(async () => {
+  checkVoices()
+  try {
+    const ws = await api.getWords(groupId)
+    if (ws.length === 0) return
+    words.value = ws.sort(() => Math.random() - 0.5)
+    prepareQuestion()
+  } catch (e) {
+    alert(e.message)
+    router.push('/groups')
+  }
+})
+
+// currentIdx 变化时准备下一题
+watch(currentIdx, () => {
+  prepareQuestion()
+})
+
+function prepareQuestion() {
+  flipped.value = false
+  userInput.value = ''
+  answered.value = false
+  isCorrect.value = false
+  selectedChoice.value = -1
+  isProcessing.value = false
+  speechError.value = ''
+
+  // 选择类模式：先生成选项
+  if (mode === 'choice' || mode === 'listening') {
+    buildChoices()
+  }
+  // 拼写模式：聚焦输入框
+  if (mode === 'spelling') {
+    nextTick(() => spellingInput.value?.focus())
+  }
+  // 听音模式：自动朗读新单词
+  if (mode === 'listening') {
+    nextTick(() => playSpeak(currentWord.value.word))
+  }
+}
+
+function buildChoices() {
+  const current = currentWord.value
+  if (!current || !current.word) {
+    choices.value = ['?', '?', '?', '?']
+    return
+  }
+  const currentId = current.id
+  const others = words.value.filter(w => w.id !== currentId)
+  // 选 3 个干扰项
+  let distractors = [...others]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, Math.min(3, others.length))
+    .map(w => w.word)
+  // 不够用什么补齐？用已有的单词的变种，不显示占位符
+  while (distractors.length < 3 && others.length > 0) {
+    // 随机再选一个
+    const extra = others.sort(() => Math.random() - 0.5).slice(0, 3 - distractors.length)
+    distractors = distractors.concat(extra.map(w => w.word))
+  }
+  if (distractors.length < 3) {
+    // 实在不够就用简单的占位，但标记好
+    distractors = distractors.concat(['---', '***', '???'].slice(0, 3 - distractors.length))
+  }
+  const all = [current.word, ...distractors]
+  choices.value = all.sort(() => Math.random() - 0.5)
+  console.log('[choices] 当前单词:', current.word, '选项:', choices.value)
+}
+
+// ========== 答题 handler（每种模式独立，互不干扰） ==========
+
+function handleAnswer(correct) {
+  // 闪卡模式防重入：用 isProcessing 而不是 answered
+  if (isProcessing.value) return
+  if (!flipped.value) return
+  isProcessing.value = true
+  flipped.value = false
+
+  if (correct) correctCount.value++
+  else wrongCount.value++
+  api.submitReview(currentWord.value.id, correct).catch(e => console.warn(e))
+
+  setTimeout(() => {
+    isProcessing.value = false
+    goNext()
+  }, 100)
+}
+
+function handleCheckSpelling() {
+  if (answered.value) return
+  const input = userInput.value.trim()
+  if (!input) return
+
+  const target = currentWord.value.word
+  const isRight = input.toLowerCase() === target.toLowerCase()
+  answered.value = true
+  isCorrect.value = isRight
+  if (isRight) correctCount.value++
+  else wrongCount.value++
+  api.submitReview(currentWord.value.id, isRight).catch(e => console.warn(e))
+}
+
+function handleChoose(i) {
+  if (answered.value) return
+  selectedChoice.value = i
+  const chosen = choices.value[i]
+  const isRight = chosen === currentWord.value.word
+  answered.value = true
+  isCorrect.value = isRight
+  if (isRight) correctCount.value++
+  else wrongCount.value++
+  api.submitReview(currentWord.value.id, isRight).catch(e => console.warn(e))
+}
+
+function choiceClass(i) {
+  if (!answered.value) return ''
+  const word = choices.value[i]
+  const correctWord = currentWord.value.word
+  if (word === correctWord) return 'choice-correct'
+  if (i === selectedChoice.value && word !== correctWord) return 'choice-wrong'
+  return 'choice-disabled'
+}
+
+function goNext() {
+  speechError.value = ''
+  if (currentIdx.value < words.value.length - 1) {
+    currentIdx.value++ // 触发 watch → prepareQuestion
+  } else {
+    finished.value = true
+  }
+}
+
+function restart() {
+  currentIdx.value = 0
+  correctCount.value = 0
+  wrongCount.value = 0
+  finished.value = false
+  words.value = [...words.value].sort(() => Math.random() - 0.5)
+  prepareQuestion()
+}
+
+function exit() {
+  router.push(`/groups/${groupId}/words`)
+}
+</script>
+
+<style scoped>
+.input-lg { font-size: 1.3rem; padding: 16px 20px; letter-spacing: 1px; text-align: center; }
+.input-correct { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+.input-wrong { border-color: var(--error); background: #fef2f2; color: var(--error); }
+
+.def-en { font-size: 1.1rem; font-weight: 600; }
+.def-cn { color: var(--text-light); font-size: 1rem; }
+.word-big { font-size: 2.8rem; font-weight: 800; letter-spacing: 2px; }
+.word-phone { margin-top: 6px; font-size: 1.05rem; opacity: 0.85; letter-spacing: 1px; }
+.text-sub { color: rgba(255,255,255,0.8); }
+.speak-btn { color: white; border-color: rgba(255,255,255,0.5); }
+.speak-btn:hover { background: rgba(255,255,255,0.15); }
+
+.flip-card { perspective: 1000px; min-height: 280px; }
+.flip-card-inner {
+  position: relative; width: 100%; min-height: 280px;
+  transition: transform 0.6s; transform-style: preserve-3d;
+  cursor: pointer;
+}
+.flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+.flip-card-front, .flip-card-back {
+  position: absolute; width: 100%; min-height: 280px;
+  backface-visibility: hidden; border-radius: var(--radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 30px; text-align: center;
+}
+.flip-card-front { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; }
+.flip-card-back { background: white; border: 3px solid var(--primary-light); transform: rotateY(180deg); }
+
+.btn-disabled { opacity: 0.5; }
+
+.choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.choice-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 20px; cursor: pointer;
+  font-size: 1rem; font-weight: 600;
+  text-align: left;
+  transition: all 0.15s;
+  border: 2px solid var(--border);
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.15); }
+.opt-letter {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; flex-shrink: 0;
+}
+.opt-text { flex: 1; word-break: break-all; }
+.choice-correct { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+.choice-correct .opt-letter { background: var(--success); }
+.choice-wrong { border-color: var(--error); background: #fef2f2; color: var(--error); }
+.choice-wrong .opt-letter { background: var(--error); }
+.choice-disabled { opacity: 0.6; cursor: not-allowed; }
+
+.choice-feedback {
+  text-align: center;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+.choice-feedback.correct { background: #f0fdf4; color: var(--success); }
+.choice-feedback.wrong { background: #fef2f2; color: var(--error); }
+
+.feedback { font-size: 1.2rem; font-weight: 700; text-align: center; padding: 12px; border-radius: 10px; }
+.feedback.correct { background: #f0fdf4; color: var(--success); }
+.feedback.wrong { background: #fef2f2; color: var(--error); }
+
+.spelling-card { padding: 32px; }
+.progress-card { padding: 16px 24px; }
+
+.finish-card { padding: 40px; }
+.finish-icon { font-size: 4rem; margin-bottom: 8px; }
+.finish-stats { display: flex; justify-content: space-around; }
+.finish-stat { text-align: center; }
+.finish-num { font-size: 2rem; font-weight: 700; }
+.finish-num.correct { color: var(--success); }
+.finish-num.wrong { color: var(--error); }
+
+.play-sound { font-size: 1.3rem; padding: 20px 40px; }
+
+.error-tip {
+  background: #fef3c7; color: var(--warning);
+  font-size: 0.9rem;
+  padding: 12px 20px;
+  border-left: 4px solid var(--warning);
+}
+
+@media (max-width: 768px) {
+  .word-big { font-size: clamp(1.8rem, 9vw, 2.6rem); }
+  .choices-grid { grid-template-columns: 1fr; }
+  .choice-btn { padding: 14px 16px; min-height: 52px; }
+  .flip-card, .flip-card-inner, .flip-card-front, .flip-card-back { min-height: 240px; }
+  .flip-card-front, .flip-card-back { padding: 20px; }
+  .finish-card { padding: 24px; }
+}
+</style>

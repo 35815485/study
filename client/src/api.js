@@ -1,0 +1,75 @@
+// API 封装
+const BASE = '/api';
+
+function getToken() {
+  return localStorage.getItem('token');
+}
+
+function setToken(token) {
+  if (token) localStorage.setItem('token', token);
+  else localStorage.removeItem('token');
+}
+
+async function request(method, path, data) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(BASE + path, {
+    method,
+    headers,
+    body: data ? JSON.stringify(data) : undefined
+  });
+
+  if (res.status === 401) {
+    setToken(null);
+    window.location.hash = '#/login';
+    throw new Error('未登录');
+  }
+
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || '请求失败');
+  return json;
+}
+
+export const api = {
+  // Auth
+  register: (username, password) => request('POST', '/register', { username, password }),
+  login: (username, password) => request('POST', '/login', { username, password }),
+  me: () => request('GET', '/me'),
+
+  // 账号管理（管理员）
+  getUsers: () => request('GET', '/users'),
+  setUserRole: (id, role) => request('POST', `/users/${id}/role`, { role }),
+
+  // Groups
+  getGroups: () => request('GET', '/groups'),
+  createGroup: (name, description) => request('POST', '/groups', { name, description }),
+  deleteGroup: (id) => request('DELETE', `/groups/${id}`),
+  updateGroup: (id, name, description) => request('PUT', `/groups/${id}`, { name, description }),
+
+  // Words
+  getWords: (groupId) => request('GET', `/groups/${groupId}/words`),
+  importWords: (groupId, text) => request('POST', `/groups/${groupId}/words/import`, { text }),
+  createWord: (groupId, word, englishDef, chineseDef) => request('POST', `/groups/${groupId}/words`, { word, englishDef, chineseDef }),
+  updateWord: (id, word, englishDef, chineseDef) => request('PUT', `/words/${id}`, { word, englishDef, chineseDef }),
+  deleteWord: (id) => request('DELETE', `/words/${id}`),
+
+  // 音标
+  getPhonetic: (word) => request('GET', `/phonetic?word=${encodeURIComponent(word)}`),
+  fillPhonetics: () => request('POST', '/phonetics/fill'),
+
+  // Review
+  getDueWords: () => request('GET', '/review/due'),
+  submitReview: (wordId, isCorrect) => request('POST', '/review/submit', { wordId, isCorrect }),
+  resetWord: (wordId) => request('POST', `/review/reset/${wordId}`),
+
+  // Stats
+  getStats: () => request('GET', '/stats'),
+
+  // Export / Import
+  exportData: () => request('GET', '/export'),
+  importData: (json) => request('POST', '/import', json)
+};
+
+export const auth = { getToken, setToken };
