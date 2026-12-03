@@ -39,6 +39,7 @@
               <div v-if="phoneOf(currentWord)" class="word-phone">{{ phoneOf(currentWord) }}</div>
               <button class="btn btn-ghost btn-sm speak-btn mt-16" 
                 @click.stop="playSpeak(currentWord.word)">🔊 听发音</button>
+              <Recorder :word="currentWord.word" />
               <div class="text-sub mt-16 text-center">点击卡片查看解释</div>
             </div>
             <div class="flip-card-back">
@@ -171,6 +172,7 @@ import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { speak, preloadVoices, listVoices, getAccent } from '../speech.js'
+import Recorder from '../components/Recorder.vue'
 
 const route = useRoute()
 const router = useRouter()

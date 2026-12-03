@@ -6,16 +6,16 @@
         <h1>{{ group?.name || '加载中...' }}</h1>
         <p class="text-light">{{ group?.description }}</p>
       </div>
-      <button v-if="isAdmin" class="btn btn-primary" @click="showImport = true">📥 批量导入</button>
     </div>
 
-    <!-- 游戏快捷按钮 -->
+    <!-- 游戏快捷按钮 + 词汇维护（管理员） -->
     <div class="card mt-16 flex gap-8 flex-wrap">
       <button class="btn btn-primary" @click="startGame('flashcard')">🎴 闪卡模式</button>
       <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
       <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
       <button class="btn btn-primary" @click="startGame('listening')">🎧 听音选词</button>
-      <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 添加单词</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
     </div>
 
     <!-- 手动添加表单 -->
