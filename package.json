@@ -7,8 +7,8 @@
     "start": "node server.js",
     "dev": "node server.js",
     "build": "npm --prefix client install --no-audit --no-fund && npm --prefix client run build",
-    "cf:dev": "wrangler pages dev --d1=DB=vocab-db",
-    "cf:deploy": "wrangler pages deploy"
+    "cf:dev": "wrangler pages dev client/dist --d1=DB=vocab-db",
+    "cf:deploy": "wrangler pages deploy client/dist"
   },
   "dependencies": {
     "express": "^4.19.2",

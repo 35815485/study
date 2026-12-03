@@ -49,7 +49,6 @@ vocab-app/
 ├── middleware.js           # JWT 认证（本地开发用）
 ├── spaced-repetition.js    # 遗忘曲线：间隔表与升降级（本地开发用）
 ├── schema.sql              # D1 建表脚本
-├── wrangler.toml           # Cloudflare Pages 配置
 ├── functions/api/[[path]].js  # Pages Functions 入口，/api/* 交给 Hono
 ├── cf/                     # 线上后端（D1 版）
 │   ├── db.js               # D1 查询封装
@@ -273,15 +272,13 @@ git push -u github master
 
 **2. 建 D1 数据库**
 
-```bash
-npx wrangler login
-npx wrangler d1 create vocab-db
-```
+Cloudflare 控制台 → Workers & Pages → D1 → 创建数据库，名称 `vocab-db`。
+（也可用命令行：`npx wrangler d1 create vocab-db`）
 
-记下输出里的 `database_id`。建表可以二选一：
+建表二选一：
 
-- 先在线上建表：`npx wrangler d1 execute vocab-db --remote --file=./schema.sql`
-- 或什么都不做——后端首次请求会自动 `CREATE TABLE IF NOT EXISTS`
+- 什么都不做——后端首次请求会自动 `CREATE TABLE IF NOT EXISTS`
+- 或手动执行：`npx wrangler d1 execute vocab-db --remote --file=./schema.sql`
 
 **3. 建 Pages 项目**
 
@@ -293,12 +290,17 @@ Cloudflare 控制台 → Workers & Pages → 创建 → Pages → 连接到 Git�
 | 构建输出目录 | `client/dist` |
 | 根目录 | `/`（默认） |
 
+> 仓库里**不要**放 `wrangler.toml`：一旦存在，Cloudflare 会接管绑定与环境变量，
+> 控制台里的「添加」会变灰不可点。本项目统一用控制台管理绑定。
+
 **4. 绑定 D1**
 
-Pages 项目 → 设置 → 函数（Functions）→ D1 数据库绑定：
+Pages 项目 → 设置 → 绑定 → 添加 → D1 数据库：
 
 - 变量名：`DB`
 - 数据库：`vocab-db`
+
+绑定后必须重新部署一次才生效。
 
 **5. 环境变量（可选但建议）**
 
