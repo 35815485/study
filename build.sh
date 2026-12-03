@@ -24,8 +24,8 @@ cp server.js db.js middleware.js spaced-repetition.js package.json package-lock.
 # 6. 复制运行时依赖（Node.js 模块）
 cp -R node_modules dist/node_modules
 
-# 7. 复制前端构建产物
-cp -R public/* dist/public/
+# 7. 复制前端构建产物（vite 输出目录为 client/dist）
+cp -R client/dist/* dist/public/
 
 # 8. 复制启动脚本
 cp run.sh dist/run.sh

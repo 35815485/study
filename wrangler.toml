@@ -1,0 +1,17 @@
+# Cloudflare Pages 配置
+name = "vocab-app"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "client/dist"
+
+# ---------------------------------------------------------------------------
+# D1 数据库绑定
+# 线上：Cloudflare 控制台 → Pages 项目 → 设置 → 函数 → D1 数据库绑定，
+#       变量名填 DB，选择 vocab-db。（推荐用控制台绑定，避免把 database_id 写进仓库）
+# 本地：npm run cf:dev 已带 --d1=DB=vocab-db，会在 .wrangler/state 下自动生成本地库
+#
+# 如需用 wrangler 命令行直接部署，取消下面注释并填入真实 database_id：
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "vocab-db"
+# database_id = "在 wrangler d1 create vocab-db 输出里复制"
+# ---------------------------------------------------------------------------

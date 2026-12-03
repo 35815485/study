@@ -1,0 +1,176 @@
+// 词汇组与单词：增删改查、批量导入
+import { Hono } from 'hono';
+import { all, first, insert, run, batch } from '../db.js';
+import { requireAuth, requireAdmin } from '../auth.js';
+import { schedulePhoneticFill, fillPhoneticForWord } from '../phonetic.js';
+import { execCtx } from '../ctx.js';
+
+const router = new Hono();
+
+// ============== 词汇组 ==============
+
+// 词库共享：所有登录用户看到同一份分组
+router.get('/groups', requireAuth, async (c) => {
+  const groups = await all(c.env.DB, `
+    SELECT g.*, COUNT(w.id) as word_count
+    FROM groups g
+    LEFT JOIN words w ON w.group_id = g.id
+    GROUP BY g.id
+    ORDER BY g.created_at DESC
+  `);
+  return c.json(groups);
+});
+
+router.post('/groups', requireAuth, requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const name = body && body.name;
+  const description = body && body.description;
+  if (!name) return c.json({ error: '分组名称不能为空' }, 400);
+
+  const id = await insert(c.env.DB,
+    'INSERT INTO groups (user_id, name, description) VALUES (?, ?, ?)',
+    [c.get('userId'), name, description || '']);
+  return c.json({ id, name, description });
+});
+
+router.delete('/groups/:id', requireAuth, requireAdmin, async (c) => {
+  const meta = await run(c.env.DB, 'DELETE FROM groups WHERE id = ?', [c.req.param('id')]);
+  if (!meta.changes) return c.json({ error: '分组不存在' }, 404);
+  return c.json({ ok: true });
+});
+
+router.put('/groups/:id', requireAuth, requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const name = body && body.name;
+  const description = body && body.description;
+  const meta = await run(c.env.DB,
+    'UPDATE groups SET name = ?, description = ? WHERE id = ?',
+    [name, description || '', c.req.param('id')]);
+  if (!meta.changes) return c.json({ error: '分组不存在' }, 404);
+  return c.json({ ok: true });
+});
+
+// ============== 单词 ==============
+
+router.get('/groups/:id/words', requireAuth, async (c) => {
+  const groupId = c.req.param('id');
+  const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
+  if (!group) return c.json({ error: '分组不存在' }, 404);
+
+  const words = await all(c.env.DB, `
+    SELECT w.*, lr.level, lr.correct_count, lr.wrong_count, lr.last_reviewed, lr.next_review, lr.mastered
+    FROM words w
+    LEFT JOIN learning_records lr ON lr.word_id = w.id AND lr.user_id = ?
+    WHERE w.group_id = ?
+    ORDER BY w.id ASC
+  `, [c.get('userId'), groupId]);
+
+  // 缺音标的词在后台补全，不阻塞本次返回
+  await schedulePhoneticFill(c.env.DB, execCtx(c), groupId);
+
+  return c.json(words);
+});
+
+// 批量导入词汇，格式：word@english_def<br>chinese_def
+router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => {
+  const groupId = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const text = body && body.text;
+
+  const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
+  if (!group) return c.json({ error: '分组不存在' }, 404);
+  if (!text) return c.json({ error: '内容不能为空' }, 400);
+
+  const lines = String(text).split(/\r?\n/).filter(l => l.trim());
+  const statements = [];
+  let failed = 0;
+
+  for (const line of lines) {
+    const atIdx = line.indexOf('@');
+    if (atIdx < 0) { failed++; continue; }
+
+    const word = line.substring(0, atIdx).trim();
+    const rest = line.substring(atIdx + 1);
+    const brIdx = rest.toLowerCase().indexOf('<br>');
+    let englishDef;
+    let chineseDef;
+    if (brIdx >= 0) {
+      englishDef = rest.substring(0, brIdx).trim();
+      chineseDef = rest.substring(brIdx + 4).trim();
+    } else {
+      englishDef = rest.trim();
+      chineseDef = '';
+    }
+    if (!word) { failed++; continue; }
+
+    statements.push(c.env.DB
+      .prepare('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)')
+      .bind(groupId, word, englishDef, chineseDef));
+  }
+
+  if (statements.length > 0) {
+    await batch(c.env.DB, statements);
+    // 一次性为该账号补齐这些词的学习记录（已存在的忽略）
+    await run(c.env.DB,
+      'INSERT OR IGNORE INTO learning_records (user_id, word_id) SELECT ?, id FROM words WHERE group_id = ?',
+      [c.get('userId'), groupId]);
+  }
+
+  await schedulePhoneticFill(c.env.DB, execCtx(c), groupId);
+
+  return c.json({ success: statements.length, failed });
+});
+
+router.post('/groups/:id/words', requireAuth, requireAdmin, async (c) => {
+  const groupId = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const word = body && body.word;
+  const englishDef = body && body.englishDef;
+  const chineseDef = body && body.chineseDef;
+
+  const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
+  if (!group) return c.json({ error: '分组不存在' }, 404);
+  if (!word) return c.json({ error: '单词不能为空' }, 400);
+
+  const id = await insert(c.env.DB,
+    'INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)',
+    [groupId, word, englishDef || '', chineseDef || '']);
+  await run(c.env.DB,
+    'INSERT OR IGNORE INTO learning_records (user_id, word_id) VALUES (?, ?)',
+    [c.get('userId'), id]);
+
+  fillPhoneticForWord(c.env.DB, execCtx(c), id, word);
+
+  return c.json({ id, word, englishDef, chineseDef });
+});
+
+router.put('/words/:id', requireAuth, requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const word = body && body.word;
+  const englishDef = body && body.englishDef;
+  const chineseDef = body && body.chineseDef;
+
+  const w = await first(c.env.DB, 'SELECT * FROM words WHERE id = ?', [id]);
+  if (!w) return c.json({ error: '词汇不存在' }, 404);
+
+  await run(c.env.DB,
+    'UPDATE words SET word=?, english_def=?, chinese_def=?, us_phone=?, uk_phone=? WHERE id=?',
+    [word, englishDef, chineseDef, '', '', id]);
+
+  if (word && String(word).toLowerCase() !== String(w.word).toLowerCase()) {
+    fillPhoneticForWord(c.env.DB, execCtx(c), Number(id), word);
+  }
+  return c.json({ ok: true });
+});
+
+router.delete('/words/:id', requireAuth, requireAdmin, async (c) => {
+  const w = await first(c.env.DB, 'SELECT id FROM words WHERE id = ?', [c.req.param('id')]);
+  if (!w) return c.json({ error: '词汇不存在' }, 404);
+
+  await run(c.env.DB, 'DELETE FROM learning_records WHERE word_id = ?', [c.req.param('id')]);
+  await run(c.env.DB, 'DELETE FROM words WHERE id = ?', [c.req.param('id')]);
+  return c.json({ ok: true });
+});
+
+export default router;

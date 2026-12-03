@@ -31,10 +31,12 @@
 
 ## 技术栈
 
-**后端**：Node.js 20 + Express 4 + sql.js（SQLite 纯 JS 实现）+ JWT + bcryptjs
+**后端（本地开发）**：Node.js 20 + Express 4 + sql.js（SQLite 纯 JS 实现）+ JWT + bcryptjs
+**后端（线上）**：Cloudflare Pages Functions + D1 + Hono + jose（PBKDF2 密码哈希）
 **前端**：Vue 3 + Vue Router + Vite
 
 > 选择 `sql.js` 是为了零原生依赖，部署时不需要编译 sqlite3。
+> 线上改用 D1：函数型托管的容器磁盘是临时的（`/tmp`），休眠/重新部署会被回收，数据必须放托管数据库。
 
 ---
 
@@ -42,16 +44,28 @@
 
 ```
 vocab-app/
-├── server.js               # Express 入口：全部 API + 静态托管
-├── db.js                   # SQLite 初始化与字段迁移
-├── middleware.js           # JWT 认证
-├── spaced-repetition.js    # 遗忘曲线：间隔表与升降级
-├── build.sh                # 部署构建脚本
-├── execution-config.json   # 部署运行时配置
+├── server.js               # Express 入口（本地开发用）
+├── db.js                   # sql.js 初始化与字段迁移（本地开发用）
+├── middleware.js           # JWT 认证（本地开发用）
+├── spaced-repetition.js    # 遗忘曲线：间隔表与升降级（本地开发用）
+├── schema.sql              # D1 建表脚本
+├── wrangler.toml           # Cloudflare Pages 配置
+├── functions/api/[[path]].js  # Pages Functions 入口，/api/* 交给 Hono
+├── cf/                     # 线上后端（D1 版）
+│   ├── db.js               # D1 查询封装
+│   ├── schema.js           # 首次访问兜底建表
+│   ├── auth.js             # PBKDF2 + JWT + 权限中间件
+│   ├── srs.js              # 遗忘曲线（与本地版逻辑一致）
+│   ├── phonetic.js         # 音标查询/合成/后台补全
+│   ├── audio.js            # 发音代理 + 边缘缓存
+│   ├── ctx.js / routes/    # 路由拆分：account/groups/review/io/media
+├── build.sh                # 旧部署（火山）构建脚本
+├── execution-config.json   # 旧部署运行时配置
 ├── 优化记录.MD              # 每次改动的根因与验证记录
 ├── client/                 # Vue 3 前端
 │   ├── index.html
-│   ├── vite.config.js      # 构建输出到 ../public，dev 代理 /api
+│   ├── vite.config.js      # 构建输出到 client/dist，dev 代理 /api
+│   ├── public/_routes.json # 仅 /api/* 走 Functions，静态资源直出
 │   └── src/
 │       ├── App.vue         # 导航（含发音开关、管理员入口）
 │       ├── api.js          # 接口封装
@@ -105,8 +119,14 @@ npm run dev
 
 ```bash
 cd vocab-app/client
-npm run build     # 产物输出到 vocab-app/public
-node ../server.js # 由 Express 直接托管 public
+npm run build     # 产物输出到 vocab-app/client/dist（Cloudflare Pages 用这个目录）
+```
+
+若要用 Express 一体化预览（`server.js` 从 `public/` 托管），把产物同步过去：
+
+```bash
+cp -R client/dist/* public/     # Windows: xcopy client\dist public /E /Y
+node server.js
 ```
 
 ### 环境变量
@@ -237,6 +257,75 @@ thermocouple@A temperature sensor made of two metals<br>热电偶：由两种金
 
 ## 部署
 
+### 方案一：Cloudflare Pages + D1（当前线上，数据持久）
+
+前端静态资源与 `/api/*` 都跑在 Cloudflare Pages 上，数据存 D1（服务端 SQLite）。
+不再依赖容器临时磁盘，休眠、重新部署、换实例都不会丢账号和词库。
+
+**1. 推送代码到 GitHub**
+
+Pages 的 Git 集成只支持 GitHub / GitLab：
+
+```bash
+git remote add github https://github.com/<你的账号>/word-master.git
+git push -u github master
+```
+
+**2. 建 D1 数据库**
+
+```bash
+npx wrangler login
+npx wrangler d1 create vocab-db
+```
+
+记下输出里的 `database_id`。建表可以二选一：
+
+- 先在线上建表：`npx wrangler d1 execute vocab-db --remote --file=./schema.sql`
+- 或什么都不做——后端首次请求会自动 `CREATE TABLE IF NOT EXISTS`
+
+**3. 建 Pages 项目**
+
+Cloudflare 控制台 → Workers & Pages → 创建 → Pages → 连接到 Git：
+
+| 配置项 | 值 |
+|--------|-----|
+| 构建命令 | `npm run build` |
+| 构建输出目录 | `client/dist` |
+| 根目录 | `/`（默认） |
+
+**4. 绑定 D1**
+
+Pages 项目 → 设置 → 函数（Functions）→ D1 数据库绑定：
+
+- 变量名：`DB`
+- 数据库：`vocab-db`
+
+**5. 环境变量（可选但建议）**
+
+| 变量 | 说明 |
+|------|------|
+| `JWT_SECRET` | 换成随机长字符串，避免默认密钥 |
+| `PBKDF2_ITERATIONS` | 默认 100000；若免费版报 CPU 超限可调低到 25000 |
+
+**6. 恢复数据**
+
+打开新域名 → 注册账号（第一个注册者自动是管理员）→ 分组页「📥 导入 JSON」→
+选择旧站导出的 JSON，词库、音标、学习记录会一次性恢复。
+
+**本地调试 Cloudflare 版本**
+
+```bash
+npm run cf:dev
+# 打开 http://127.0.0.1:8788，本地 D1 存在 .wrangler/state（不入库）
+```
+
+---
+
+### 方案二：火山 FunctionWeb（旧站，数据不持久）
+
+> ⚠️ 该方案数据库文件位于容器 `/tmp`，容器休眠/重新部署即被回收，账号与词库会清空。
+> 仅作为旧站保留，不要再用于正式数据。
+
 `build.sh` 流程：
 
 ```bash
@@ -246,7 +335,7 @@ cd .. && npm prune --omit=dev
 mkdir -p dist/public
 cp server.js db.js middleware.js spaced-repetition.js package*.json dist/
 cp -R node_modules dist/node_modules
-cp -R public/* dist/public/
+cp -R client/dist/* dist/public/
 cp run.sh dist/run.sh
 ```
 
@@ -260,7 +349,9 @@ cp run.sh dist/run.sh
 A：确认网络可访问；音源为有道在线音频。若仍无声，打开 F12 看 `/api/audio` 请求状态码。
 
 **Q：重新部署后账号和单词都没了？**
-A：数据库文件位于容器 `/tmp`，每次部署是全新实例。请管理员定期用「⚡ 导出备份」保存 JSON，部署后重新注册账号（第一个注册者=管理员）再「📥 导入 JSON」恢复。
+A：旧站（火山 FunctionWeb）的数据库文件在容器 `/tmp`，容器休眠或重新部署就会被回收。
+现在线上已改为 Cloudflare Pages + D1，数据存在托管数据库，不会再丢。
+旧站仍可用「⚡ 导出备份」保存 JSON，在新站「📥 导入 JSON」恢复。
 
 **Q：孩子账号看不到词库？**
 A：请确认后端为共享词库版本（`GET /api/groups` 不按用户过滤），并让孩子账号先登录一次。

@@ -1,0 +1,62 @@
+// 首次访问时兜底建表（避免忘记执行 schema.sql 时直接 500）
+// 每个 isolate 只执行一次，后续请求走内存标记，无额外开销
+
+const STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT DEFAULT 'user',
+    created_at    TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS groups (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL,
+    name        TEXT NOT NULL,
+    description TEXT,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS words (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id    INTEGER NOT NULL,
+    word        TEXT NOT NULL,
+    english_def TEXT NOT NULL,
+    chinese_def TEXT NOT NULL,
+    us_phone    TEXT DEFAULT '',
+    uk_phone    TEXT DEFAULT '',
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS learning_records (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id        INTEGER NOT NULL,
+    word_id        INTEGER NOT NULL,
+    level          INTEGER DEFAULT 0,
+    correct_count  INTEGER DEFAULT 0,
+    wrong_count    INTEGER DEFAULT 0,
+    last_reviewed  TEXT,
+    next_review    TEXT,
+    mastered       INTEGER DEFAULT 0,
+    mistake_streak INTEGER DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (word_id) REFERENCES words(id) ON DELETE CASCADE,
+    UNIQUE(user_id, word_id)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id)',
+  'CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word))',
+  'CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id)',
+  'CREATE INDEX IF NOT EXISTS idx_lr_next_review   ON learning_records(user_id, next_review)'
+];
+
+let ready = false;
+let pending = null;
+
+export async function ensureSchema(db) {
+  if (ready) return;
+  if (pending) return pending;
+  pending = db.batch(STATEMENTS.map(sql => db.prepare(sql)))
+    .then(() => { ready = true; })
+    .finally(() => { pending = null; });
+  return pending;
+}

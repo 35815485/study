@@ -9,6 +9,7 @@ dist/
 # 本地数据与临时文件
 data/
 *.db
+.wrangler/
 *.log
 *.zip
 
