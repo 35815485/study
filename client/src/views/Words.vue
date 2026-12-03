@@ -62,6 +62,17 @@
       <div class="modal-content card">
         <h2>📥 批量导入词汇</h2>
         <p class="text-light mt-8">格式：<code>单词@英文解释&lt;br&gt;中文解释</code>，每行一个</p>
+
+        <!-- 直接选择 txt 文件 -->
+        <div class="file-row mt-16">
+          <input ref="txtInput" type="file" accept=".txt,text/plain" style="display:none" @change="onPickTxt">
+          <button class="btn btn-ghost btn-sm" @click="txtInput.click()">📄 选择 txt 文件</button>
+          <span v-if="pickedFileName" class="file-hint">
+            {{ pickedFileName }} · 已读取 {{ importLineCount }} 行
+          </span>
+          <span v-else class="file-hint">支持 UTF-8 / GBK 编码</span>
+        </div>
+
         <textarea v-model="importText" class="input mt-16" rows="10"
           placeholder="acceleration@Rate of change of velocity<br>加速度：速度的变化率&#10;accuracy@How close a measurement is<br>准确度..."></textarea>
         <div class="flex gap-8 mt-16">
@@ -78,7 +89,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { speak as playSpeak, preloadVoices, getAccent } from '../speech.js'
@@ -94,6 +105,33 @@ const showImport = ref(false)
 const showAdd = ref(false)
 const importText = ref('')
 const importResult = ref(null)
+const txtInput = ref(null)
+const pickedFileName = ref('')
+
+// 统计有效行数（用于预览）
+const importLineCount = computed(() =>
+  importText.value.split(/\r?\n/).filter(l => l.trim()).length
+)
+
+// 读取 txt 文件：优先 UTF-8，出现乱码再按 GBK 重试
+async function onPickTxt(e) {
+  const file = e.target.files && e.target.files[0]
+  if (!file) return
+  try {
+    const buf = await file.arrayBuffer()
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf)
+    if (text.includes('\uFFFD')) {
+      try { text = new TextDecoder('gbk').decode(buf) } catch (err) { /* 保留 UTF-8 结果 */ }
+    }
+    importText.value = text.replace(/^\uFEFF/, '')  // 去掉 BOM
+    pickedFileName.value = file.name
+    importResult.value = null
+  } catch (err) {
+    alert('读取文件失败: ' + (err.message || err))
+  } finally {
+    e.target.value = ''  // 允许重复选择同一个文件
+  }
+}
 const newWord = ref({ word: '', englishDef: '', chineseDef: '' })
 
 const levelColors = [
@@ -185,6 +223,8 @@ function formatTime(isoStr) {
 .word-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
 .word-name { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
 .word-phone { color: var(--text-light); font-size: 0.95rem; font-family: 'Segoe UI', 'Lucida Sans Unicode', sans-serif; }
+.file-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.file-hint { color: var(--text-light); font-size: 0.88rem; }
 .speak-btn { font-size: 1.2rem; padding: 2px 6px; }
 .speak-btn:hover { transform: scale(1.1); }
 .badge-mastered {

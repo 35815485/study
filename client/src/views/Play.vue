@@ -210,6 +210,21 @@ function phoneOf(w) {
   return raw ? `/${raw}/` : ''
 }
 
+// 音标可能还在后台补全中：缺了就按需查询，保证闪卡上能显示
+async function ensurePhone(w) {
+  if (!w || !w.word) return
+  if (w.us_phone || w.uk_phone) return
+  try {
+    const p = await api.getPhonetic(w.word)
+    if (p && (p.us || p.uk)) {
+      w.us_phone = p.us || ''
+      w.uk_phone = p.uk || ''
+    }
+  } catch (e) { /* 音标缺失不影响学习 */ }
+}
+
+watch(currentWord, (w) => { ensurePhone(w) }, { immediate: true })
+
 const accuracy = computed(() => {
   const total = correctCount.value + wrongCount.value
   return total > 0 ? Math.round(correctCount.value / total * 100) : 0

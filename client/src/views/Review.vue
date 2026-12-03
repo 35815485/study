@@ -103,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../api.js'
 import { speak as playSpeak, preloadVoices, getAccent } from '../speech.js'
 
@@ -123,6 +123,21 @@ function phoneOf(w) {
   const raw = accent.value === 'uk' ? w.uk_phone : w.us_phone
   return raw ? `/${raw}/` : ''
 }
+
+// 缺音标时按需查询，保证复习卡片也能显示
+async function ensurePhone(w) {
+  if (!w || !w.word) return
+  if (w.us_phone || w.uk_phone) return
+  try {
+    const p = await api.getPhonetic(w.word)
+    if (p && (p.us || p.uk)) {
+      w.us_phone = p.us || ''
+      w.uk_phone = p.uk || ''
+    }
+  } catch (e) { /* 音标缺失不影响复习 */ }
+}
+
+watch(currentWord, (w) => { ensurePhone(w) }, { immediate: true })
 
 onMounted(async () => {
   preloadVoices() // 预加载语音

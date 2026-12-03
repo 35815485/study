@@ -160,12 +160,18 @@ thermocouple@A temperature sensor made of two metals<br>热电偶：由两种金
 
 **发音**（`client/src/speech.js` + `GET /api/audio`）
 
-1. 优先请求后端同源代理 `/api/audio?word=xxx&accent=us|uk`，由服务端向有道拉取 MP3（内存缓存）
-2. 失败则直连有道
-3. 再失败回落到浏览器 Web Speech TTS
+服务端三级链路（`server.js`）：
 
-> 同源代理是为了绕开浏览器对第三方域名的访问限制——很多机器上 Chrome 只枚举出中文语音，
-> 直连第三方又会被拦，表现就是「点了没声音、也不报错」。
+1. **有道真人录音**：`dict.youdao.com/dictvoice?audio=...&type=1|2`
+2. **清洗后重试有道**：去掉括号/句点再试，如 `emf (electromotive force)` → `emf`
+3. **百度 TTS 兜底**：`fanyi.baidu.com/gettts`，覆盖有道没有录音的词组（合成音）
+4. 全部失败才返回 404，前端回落浏览器 TTS
+
+响应头 `X-Audio-Source` 会标明本次用的是 `youdao` / `baidu`，便于排查。
+音频按 `accent:word` 缓存在内存（上限 800 条），命中后毫秒级返回。
+
+> 为什么要后端代理：浏览器直连第三方域名常被拦，且很多机器 Chrome 只枚举出中文语音，
+> 直连失败 + TTS 无英文 voice 的表现就是「点了没声音、也不报错」。
 
 **音标**（`GET /api/phonetic`）
 

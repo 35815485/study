@@ -541,6 +541,14 @@ app.get('/api/phonetic', auth, async (req, res) => {
   const word = String(req.query.word || '').trim()
   if (!word) return res.status(400).json({ error: '缺少 word 参数' })
   const p = await fetchPhonetic(word)
+  // 顺手写入数据库，后续加载无需再查
+  if (p.us || p.uk) {
+    try {
+      getDb().run('UPDATE words SET us_phone = ?, uk_phone = ? WHERE LOWER(word) = ?',
+        [p.us || '', p.uk || '', word.toLowerCase()])
+      saveDatabase()
+    } catch (e) { /* 忽略写库失败 */ }
+  }
   res.json(p)
 })
 
@@ -553,8 +561,53 @@ app.post('/api/phonetics/fill', auth, requireAdmin, (req, res) => {
 
 // ============== 发音音频代理（绕开浏览器跨域 / 外网访问限制） ==============
 
-const audioCache = new Map()  // key: "type:word" -> Buffer
-const AUDIO_CACHE_MAX = 300
+const audioCache = new Map()  // key: "accent:word" -> { buf, source }
+const AUDIO_CACHE_MAX = 800
+
+// 有道只对「单词」有录音，词组/带括号/带句点的条目常常缺音频，
+// 因此生成多个候选文本逐个尝试（如 emf (electromotive force) → emf）
+function audioCandidates(text) {
+  const list = []
+  const push = (s) => {
+    const t = String(s || '').replace(/\s+/g, ' ').trim()
+    if (t && !list.includes(t)) list.push(t)
+  }
+  push(text)
+  push(text.replace(/[（(][^）)]*[）)]/g, ' '))   // 去括号内容
+  push(text.replace(/\./g, ' '))                  // 去句点 a.c. → a c
+  push(text.replace(/[（(][^）)]*[）)]/g, ' ').replace(/\./g, ' '))
+  return list
+}
+
+async function fetchAudioBuffer(url, timeoutMs = 8000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        'Referer': 'https://fanyi.baidu.com/'
+      }
+    })
+    if (!resp.ok) return null
+    const buf = Buffer.from(await resp.arrayBuffer())
+    // 太小的响应通常是错误页 / 空音频
+    if (!buf || buf.length < 500) return null
+    return buf
+  } catch (e) {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function sendAudio(res, buf, source) {
+  res.set('Content-Type', 'audio/mpeg')
+  res.set('Cache-Control', 'public, max-age=2592000')
+  res.set('X-Audio-Source', source)
+  res.send(buf)
+}
 
 app.get('/api/audio', async (req, res) => {
   const word = String(req.query.word || '').trim()
@@ -564,41 +617,38 @@ app.get('/api/audio', async (req, res) => {
   if (word.length > 80) return res.status(400).json({ error: 'word 过长' })
 
   const type = accent === 'uk' ? 2 : 1
-  const key = `${type}:${word.toLowerCase()}`
+  const key = `${accent}:${word.toLowerCase()}`
 
   const cached = audioCache.get(key)
-  if (cached) {
-    res.set('Content-Type', 'audio/mpeg')
-    res.set('Cache-Control', 'public, max-age=2592000')
-    return res.send(cached)
+  if (cached) return sendAudio(res, cached.buf, cached.source + ':cache')
+
+  const candidates = audioCandidates(word)
+  let buf = null
+  let source = null
+
+  // 1) 有道真人录音（逐个候选尝试）
+  for (const c of candidates) {
+    buf = await fetchAudioBuffer(
+      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(c)}&type=${type}`)
+    if (buf) { source = 'youdao'; break }
   }
 
-  try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 8000)
-    const upstream = await fetch(
-      `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=${type}`,
-      { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0' } }
-    )
-    clearTimeout(timer)
-
-    if (!upstream.ok) return res.status(502).json({ error: '上游返回 ' + upstream.status })
-
-    const buf = Buffer.from(await upstream.arrayBuffer())
-    // 太小的响应通常是错误页 / 空音频
-    if (buf.length < 500) return res.status(404).json({ error: '无该单词音频' })
-
-    if (audioCache.size >= AUDIO_CACHE_MAX) {
-      audioCache.delete(audioCache.keys().next().value)
-    }
-    audioCache.set(key, buf)
-
-    res.set('Content-Type', 'audio/mpeg')
-    res.set('Cache-Control', 'public, max-age=2592000')
-    res.send(buf)
-  } catch (e) {
-    res.status(502).json({ error: '音频获取失败: ' + e.message })
+  // 2) 百度 TTS 兜底：朗读去掉括号后的整段文本
+  if (!buf) {
+    const spoken = word.replace(/[（()）]/g, ' ').replace(/\s+/g, ' ').trim()
+    buf = await fetchAudioBuffer(
+      `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(spoken)}&spd=3&source=web`)
+    if (buf) source = 'baidu'
   }
+
+  // 3) 全部失败：返回 404，前端会回落到浏览器 TTS
+  if (!buf) return res.status(404).json({ error: '该词暂无可用音频' })
+
+  if (audioCache.size >= AUDIO_CACHE_MAX) {
+    audioCache.delete(audioCache.keys().next().value)
+  }
+  audioCache.set(key, { buf, source })
+  sendAudio(res, buf, source)
 })
 
 // ============== 健康检查 ==============
