@@ -410,6 +410,10 @@ function exit() {
 .speak-btn { color: white; border-color: rgba(255,255,255,0.5); }
 .speak-btn:hover { background: rgba(255,255,255,0.15); }
 
+/* 闪卡正面是靛蓝渐变，录音按钮需用白色描边才可见 */
+.flip-card-front :deep(.btn-ghost) { color: #fff; border-color: rgba(255,255,255,0.6); }
+.flip-card-front :deep(.btn-ghost:hover) { background: rgba(255,255,255,0.15); }
+
 .flip-card { perspective: 1000px; min-height: 280px; }
 .flip-card-inner {
   position: relative; width: 100%; min-height: 280px;

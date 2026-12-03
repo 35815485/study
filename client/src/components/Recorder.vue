@@ -7,7 +7,7 @@
       ⏹ 结束 {{ seconds }}s
     </button>
 
-    <button v-if="audioUrl && !recording" class="btn btn-ghost btn-sm" @click="playMine">
+    <button class="btn btn-ghost btn-sm" :disabled="!audioUrl || recording" @click="playMine">
       ▶ 播放
     </button>
     <button v-if="audioUrl && !recording" class="btn btn-ghost btn-sm" @click="reset">
@@ -142,5 +142,9 @@ onBeforeUnmount(() => {
 .rec-hint {
   font-size: 0.85rem;
   color: #fbbf24;
+}
+.rec-row .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

@@ -211,6 +211,9 @@ async function submitAnswer(correct) {
   padding: 30px; text-align: center;
 }
 .flip-card-front { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; }
+/* 复习卡正面同为靛蓝渐变，ghost 按钮需白色样式才可见 */
+.flip-card-front :deep(.btn-ghost) { color: #fff; border-color: rgba(255,255,255,0.6); }
+.flip-card-front :deep(.btn-ghost:hover) { background: rgba(255,255,255,0.15); }
 .flip-card-back { background: white; border: 3px solid var(--primary-light); transform: rotateY(180deg); }
 .word-big { font-size: 2.5rem; font-weight: 800; letter-spacing: 2px; }
 .word-phone { margin-top: 6px; font-size: 1rem; opacity: 0.85; letter-spacing: 1px; }
