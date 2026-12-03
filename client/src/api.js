@@ -55,6 +55,11 @@ export const api = {
   updateWord: (id, word, englishDef, chineseDef) => request('PUT', `/words/${id}`, { word, englishDef, chineseDef }),
   deleteWord: (id) => request('DELETE', `/words/${id}`),
 
+  // 出词顺序与续学进度
+  getProgress: (groupId) => request('GET', `/groups/${groupId}/progress`),
+  saveProgress: (groupId, orderMode, lastWordId) =>
+    request('PUT', `/groups/${groupId}/progress`, { order_mode: orderMode, last_word_id: lastWordId }),
+
   // 音标
   getPhonetic: (word) => request('GET', `/phonetic?word=${encodeURIComponent(word)}`),
   fillPhonetics: () => request('POST', '/phonetics/fill'),

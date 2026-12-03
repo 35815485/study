@@ -43,6 +43,15 @@ const STATEMENTS = [
     FOREIGN KEY (word_id) REFERENCES words(id) ON DELETE CASCADE,
     UNIQUE(user_id, word_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS study_progress (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    group_id     INTEGER NOT NULL,
+    order_mode   TEXT DEFAULT 'random',
+    last_word_id INTEGER,
+    updated_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, group_id)
+  )`,
   'CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word))',
   'CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id)',

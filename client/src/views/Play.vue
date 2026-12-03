@@ -26,6 +26,17 @@
           <span>✅ {{ correctCount }}</span>
           <span>❌ {{ wrongCount }}</span>
         </div>
+
+        <!-- 出词顺序：随机 / 顺序（顺序会记住上次位置） -->
+        <div v-if="!isMistakeSource" class="order-switch mt-8">
+          <button :class="['os-btn', orderMode === 'random' ? 'os-active' : '']" @click="switchMode('random')">
+            🔀 随机
+          </button>
+          <button :class="['os-btn', orderMode === 'order' ? 'os-active' : '']" @click="switchMode('order')">
+            ➡️ 顺序
+          </button>
+          <span v-if="orderMode === 'order'" class="os-tip">从上次位置接着</span>
+        </div>
       </div>
 
       <!-- 语音状态提示 -->
@@ -160,6 +171,9 @@
             <div class="text-light">正确率</div>
           </div>
         </div>
+        <p v-if="orderMode === 'order'" class="text-light mt-8">
+          顺序模式：下次进入将从第 1 个单词重新开始
+        </p>
         <div class="flex gap-8 mt-24">
           <button class="btn btn-ghost flex-1" @click="exit">返回</button>
           <button class="btn btn-primary flex-1" @click="restart">🔄 再来一轮</button>
@@ -183,6 +197,9 @@ const groupId = route.params.groupId
 const isMistakeSource = computed(() => groupId === 'mistakes')
 
 const words = ref([])
+const rawWords = ref([])          // 接口原始顺序（按 id 升序），切换模式时用于重排
+const orderMode = ref('random')   // random | order
+const lastWordId = ref(null)      // 顺序模式下最后完成的词，用于下次续学
 const currentIdx = ref(0)
 const correctCount = ref(0)
 const wrongCount = ref(0)
@@ -270,8 +287,17 @@ onMounted(async () => {
       }
       return
     }
-    words.value = ws.sort(() => Math.random() - 0.5)
-    prepareQuestion()
+    rawWords.value = ws
+
+    if (!isMistakeSource.value) {
+      try {
+        const prog = await api.getProgress(groupId)
+        orderMode.value = prog.order_mode === 'order' ? 'order' : 'random'
+        lastWordId.value = prog.last_word_id == null ? null : Number(prog.last_word_id)
+      } catch (e) { /* 进度读取失败不影响学习，按随机处理 */ }
+    }
+
+    applyOrder()
   } catch (e) {
     alert(e.message)
     router.push(isMistakeSource.value ? '/mistakes' : '/groups')
@@ -388,22 +414,77 @@ function choiceClass(i) {
   return 'choice-disabled'
 }
 
-function goNext() {
-  speechError.value = ''
-  if (currentIdx.value < words.value.length - 1) {
-    currentIdx.value++ // 触发 watch → prepareQuestion
+// ========== 出词顺序：随机 / 顺序 ==========
+
+function orderedWords() {
+  return [...rawWords.value].sort((a, b) => a.id - b.id)
+}
+
+// 顺序模式从「上次完成的词」的下一个开始；找不到或已到末尾则从第 1 个开始
+function startIndexOfOrder() {
+  if (!lastWordId.value) return 0
+  const list = orderedWords()
+  const idx = list.findIndex(w => w.id === lastWordId.value)
+  if (idx < 0) return 0
+  const next = idx + 1
+  return next >= list.length ? 0 : next
+}
+
+function setIndex(i) {
+  // 索引没变时 watch 不会触发，这里手动刷新题目状态
+  if (currentIdx.value === i) prepareQuestion()
+  else currentIdx.value = i
+}
+
+function applyOrder() {
+  if (orderMode.value === 'order') {
+    words.value = orderedWords()
+    setIndex(startIndexOfOrder())
   } else {
-    finished.value = true
+    words.value = [...rawWords.value].sort(() => Math.random() - 0.5)
+    setIndex(0)
   }
 }
 
+function saveProgress(wordId) {
+  if (isMistakeSource.value) return
+  api.saveProgress(groupId, orderMode.value, wordId).catch(() => { /* 进度保存失败不影响学习 */ })
+}
+
+async function switchMode(m) {
+  if (isMistakeSource.value || m === orderMode.value) return
+  orderMode.value = m
+  applyOrder()
+  // 切到顺序时保留已有进度；切回随机时传 null，后端保留旧进度
+  saveProgress(m === 'order' ? lastWordId.value : null)
+}
+
+function goNext() {
+  speechError.value = ''
+  const isLast = currentIdx.value >= words.value.length - 1
+  // 顺序模式记录已完成的位置；本轮结束清零，下次从头开始
+  if (orderMode.value === 'order') {
+    const nextId = isLast ? 0 : currentWord.value.id
+    lastWordId.value = nextId
+    saveProgress(nextId)
+  }
+  if (!isLast) currentIdx.value++ // 触发 watch → prepareQuestion
+  else finished.value = true
+}
+
 function restart() {
-  currentIdx.value = 0
   correctCount.value = 0
   wrongCount.value = 0
   finished.value = false
-  words.value = [...words.value].sort(() => Math.random() - 0.5)
-  prepareQuestion()
+  if (orderMode.value === 'order') {
+    lastWordId.value = 0
+    saveProgress(0)
+    words.value = orderedWords()
+    setIndex(0)
+  } else {
+    words.value = [...rawWords.value].sort(() => Math.random() - 0.5)
+    setIndex(0)
+  }
 }
 
 function exit() {
@@ -506,6 +587,22 @@ function exit() {
   padding: 12px 20px;
   border-left: 4px solid var(--warning);
 }
+
+/* 出词顺序切换 */
+.order-switch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.os-btn {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-light);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.os-btn.os-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.os-tip { font-size: 0.8rem; color: var(--text-light); }
 
 @media (max-width: 768px) {
   .word-big { font-size: clamp(1.8rem, 9vw, 2.6rem); }

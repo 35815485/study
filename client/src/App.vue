@@ -1,17 +1,17 @@
 <template>
   <div id="app-root">
-    <!-- 顶部导航 -->
-    <header v-if="isLoggedIn" class="nav">
+    <!-- 顶部导航（游戏页隐藏，把整屏高度让给单词卡片） -->
+    <header v-if="isLoggedIn && !hideNav" class="nav">
       <div class="nav-inner">
         <div class="nav-brand" @click="$router.push('/')">
           🎓 <span>单词记忆大师</span>
         </div>
 
         <nav class="nav-links">
-          <router-link to="/" class="nav-link">🏠 首页</router-link>
-          <router-link to="/groups" class="nav-link">📚 词汇组</router-link>
-          <router-link to="/review" class="nav-link">🔄 复习</router-link>
-          <router-link v-if="isAdmin" to="/admin" class="nav-link">👑 账号</router-link>
+          <router-link to="/" class="nav-link">🏠<span class="nav-text"> 首页</span></router-link>
+          <router-link to="/groups" class="nav-link">📚<span class="nav-text"> 词汇组</span></router-link>
+          <router-link to="/review" class="nav-link">🔄<span class="nav-text"> 复习</span></router-link>
+          <router-link v-if="isAdmin" to="/admin" class="nav-link">👑<span class="nav-text"> 账号</span></router-link>
         </nav>
 
         <div class="nav-right">
@@ -34,13 +34,16 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getAccent, setAccent, speak } from './speech.js'
 import { isAdmin, applySession, clearSession } from './session.js'
 import { api } from './api.js'
 
+const route = useRoute()
 const router = useRouter()
 const isLoggedIn = computed(() => !!localStorage.getItem('token'))
+// 游戏页不显示顶部导航，把高度全部让给单词卡片
+const hideNav = computed(() => route.path.startsWith('/play'))
 
 const accent = ref(getAccent())
 
@@ -142,14 +145,24 @@ function logout() {
 .accent-flag { font-size: 1.05rem; }
 .accent-label { color: white; white-space: nowrap; }
 
-/* 手机端：导航换行、按钮更好点 */
+/* 手机端：导航压成一行，省出约 50px 给内容 */
 @media (max-width: 768px) {
+  .nav { padding: 0 8px; }
+  .nav-inner { gap: 6px; min-height: 48px; padding: 4px 0; flex-wrap: nowrap; }
+  .nav-brand { font-size: 1.2rem; }
   .nav-brand span { display: none; }
-  .nav-brand { font-size: 1.4rem; }
-  .nav-inner { gap: 8px; }
-  .nav-links { order: 3; width: 100%; justify-content: space-between; }
-  .nav-link { padding: 10px 8px; font-size: 0.9rem; flex: 1; text-align: center; }
-  .nav-right { margin-left: auto; }
-  .logout-btn { min-height: 38px; }
+  .nav-links { gap: 2px; justify-content: center; flex-wrap: nowrap; }
+  .nav-link { padding: 6px 7px; font-size: 0.82rem; flex: none; }
+  .nav-right { gap: 4px; margin-left: 0; flex-wrap: nowrap; }
+  .role-badge { display: none; }
+  .accent-switch { padding: 4px 8px; min-height: 34px; gap: 4px; }
+  .accent-label { display: none; }
+  .logout-btn { min-height: 34px; padding: 4px 8px; font-size: 0.8rem; }
+}
+
+/* 超窄屏：导航项只留图标，避免挤压换行 */
+@media (max-width: 400px) {
+  .nav-link .nav-text { display: none; }
+  .nav-link { padding: 6px 8px; }
 }
 </style>

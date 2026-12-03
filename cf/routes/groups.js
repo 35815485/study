@@ -50,6 +50,38 @@ router.put('/groups/:id', requireAuth, requireAdmin, async (c) => {
   return c.json({ ok: true });
 });
 
+// ============== 出词顺序与续学进度（按用户 + 分组各存一份） ==============
+
+router.get('/groups/:id/progress', requireAuth, async (c) => {
+  const row = await first(c.env.DB,
+    'SELECT order_mode, last_word_id FROM study_progress WHERE user_id = ? AND group_id = ?',
+    [c.get('userId'), c.req.param('id')]);
+
+  return c.json({
+    order_mode: row && row.order_mode === 'order' ? 'order' : 'random',
+    last_word_id: row && row.last_word_id != null ? Number(row.last_word_id) : null
+  });
+});
+
+router.put('/groups/:id/progress', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const mode = body && body.order_mode === 'order' ? 'order' : 'random';
+  const lastWordId = body && body.last_word_id != null && body.last_word_id !== ''
+    ? Number(body.last_word_id)
+    : null;
+
+  await run(c.env.DB, `
+    INSERT INTO study_progress (user_id, group_id, order_mode, last_word_id, updated_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id, group_id) DO UPDATE SET
+      order_mode   = excluded.order_mode,
+      last_word_id = COALESCE(excluded.last_word_id, study_progress.last_word_id),
+      updated_at   = CURRENT_TIMESTAMP
+  `, [c.get('userId'), c.req.param('id'), mode, lastWordId]);
+
+  return c.json({ ok: true, order_mode: mode, last_word_id: lastWordId });
+});
+
 // ============== 单词 ==============
 
 router.get('/groups/:id/words', requireAuth, async (c) => {
