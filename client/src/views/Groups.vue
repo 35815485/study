@@ -5,7 +5,7 @@
       <div class="flex gap-8 flex-wrap" v-if="isAdmin">
         <button class="btn btn-ghost btn-sm" @click="doExport">⚡ 导出备份</button>
         <button class="btn btn-ghost btn-sm" @click="triggerImport">📥 导入 JSON</button>
-        <button class="btn btn-ghost btn-sm" @click="fillPhonetics">🔤 补全音标</button>
+        <button class="btn btn-ghost btn-sm" @click="fillPhonetics">🔤 立即补全音标</button>
         <input ref="fileInput" type="file" accept=".json" style="display:none" @change="handleImport">
         <button class="btn btn-primary btn-sm" @click="showCreate = true">+ 新建分组</button>
       </div>
@@ -119,7 +119,7 @@ async function fillPhonetics() {
   try {
     const r = await api.fillPhonetics()
     alert(r.pending > 0
-      ? `已开始补全 ${r.pending} 个单词的音标，稍等约 10 秒后刷新页面查看。`
+      ? `已开始补全 ${r.pending} 个单词的音标，后台自动进行，稍后刷新即可查看。\n（词组会逐词合成音标，个别词组可能仍无音标）`
       : '所有单词都已有音标，无需补全。')
   } catch (e) {
     alert('补全失败: ' + e.message)

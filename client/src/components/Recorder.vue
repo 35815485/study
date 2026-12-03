@@ -1,14 +1,14 @@
 <template>
   <div class="rec-row" @click.stop>
     <button v-if="!recording" class="btn btn-ghost btn-sm" @click="start">
-      🎤 录音
+      ⏺ 录音
     </button>
     <button v-else class="btn btn-error btn-sm" @click="stop">
       ⏹ 结束 {{ seconds }}s
     </button>
 
     <button v-if="audioUrl && !recording" class="btn btn-ghost btn-sm" @click="playMine">
-      ▶ 我的录音
+      ▶ 播放
     </button>
     <button v-if="audioUrl && !recording" class="btn btn-ghost btn-sm" @click="reset">
       🔄 重录

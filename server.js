@@ -73,14 +73,38 @@ function requireAdmin(req, res, next) {
 
 const phoneticCache = new Map();       // word(lower) -> { us, uk }
 const phoneticFilling = new Set();     // 正在补全的 word(lower)
-const phoneticFailed = new Set();      // 查不到的 word，避免反复重试
+const phoneticRetry = new Map();       // word(lower) -> { count, nextAt }
+const PHONETIC_MAX_RETRY = 4;          // 单个词最多重试次数（跨巡检）
+const PHONETIC_CONCURRENCY = 4;        // 并发抓取数
 
-async function fetchPhonetic(word) {
-  const key = String(word || '').trim().toLowerCase();
-  if (!key) return { us: '', uk: '' };
-  if (phoneticCache.has(key)) return phoneticCache.get(key);
-  if (phoneticFailed.has(key)) return { us: '', uk: '' };
+function canRetryPhonetic(key) {
+  const r = phoneticRetry.get(key);
+  if (!r) return true;
+  if (r.count >= PHONETIC_MAX_RETRY) return false;
+  return Date.now() >= r.nextAt;
+}
 
+function markPhoneticFail(key) {
+  const r = phoneticRetry.get(key) || { count: 0, nextAt: 0 };
+  r.count += 1;
+  // 退避：3 分钟起，逐次翻倍，最长 30 分钟
+  const delay = Math.min(30 * 60 * 1000, 3 * 60 * 1000 * Math.pow(2, r.count - 1));
+  r.nextAt = Date.now() + delay;
+  phoneticRetry.set(key, r);
+}
+
+// 词组分词：去括号、去标点，按空格/连字符切分
+function tokenizePhrase(text) {
+  return String(text || '')
+    .replace(/[（(][^）)]*[）)]/g, ' ')
+    .replace(/[^A-Za-z\- ]/g, ' ')
+    .replace(/-/g, ' ')
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.length >= 2);
+}
+
+async function queryYoudaoPhonetic(key) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -88,29 +112,64 @@ async function fetchPhonetic(word) {
       signal: controller.signal,
       headers: { 'User-Agent': 'Mozilla/5.0' }
     });
-    if (!resp.ok) { phoneticFailed.add(key); return { us: '', uk: '' }; }
+    if (!resp.ok) return { us: '', uk: '' };
 
     const data = await resp.json();
     const entry = data && data.ec && Array.isArray(data.ec.word) ? data.ec.word[0] : null;
-    const result = {
+    return {
       us: (entry && (entry.usphone || entry.phone)) || '',
       uk: (entry && entry.ukphone) || ''
     };
-    if (result.us || result.uk) {
-      phoneticCache.set(key, result);
-    } else {
-      phoneticFailed.add(key);
-    }
-    return result;
   } catch (e) {
-    phoneticFailed.add(key);
     return { us: '', uk: '' };
   } finally {
     clearTimeout(timer);
   }
 }
 
-// 后台串行补全：不阻塞请求
+/**
+ * 查询音标
+ * 1) 有道返回整词/整词组音标
+ * 2) 词组查不到时，逐词查音标再拼接（zero error → /ˈzɪəroʊ/ + /ˈerər/）
+ * 3) 失败按退避策略重试，不再永久拉黑
+ */
+async function fetchPhonetic(word) {
+  const key = String(word || '').trim().toLowerCase();
+  if (!key) return { us: '', uk: '' };
+  if (phoneticCache.has(key)) return phoneticCache.get(key);
+  if (!canRetryPhonetic(key)) return { us: '', uk: '' };
+
+  const direct = await queryYoudaoPhonetic(key);
+  if (direct.us || direct.uk) {
+    phoneticCache.set(key, direct);
+    phoneticRetry.delete(key);
+    return direct;
+  }
+
+  // 词组兜底：逐词合成
+  const tokens = tokenizePhrase(key);
+  if (tokens.length >= 2) {
+    const usParts = [];
+    const ukParts = [];
+    for (const t of tokens) {
+      const p = await fetchPhonetic(t);
+      if (p.us) usParts.push(p.us);
+      if (p.uk) ukParts.push(p.uk);
+    }
+    // 至少一半的词有音标才认为可用
+    if (usParts.length >= Math.ceil(tokens.length / 2) || ukParts.length >= Math.ceil(tokens.length / 2)) {
+      const composed = { us: usParts.join(' '), uk: ukParts.join(' ') };
+      phoneticCache.set(key, composed);
+      phoneticRetry.delete(key);
+      return composed;
+    }
+  }
+
+  markPhoneticFail(key);
+  return { us: '', uk: '' };
+}
+
+// 后台并发补全：不阻塞请求
 async function fillPhoneticsAsync(words) {
   const targets = (words || []).filter(w =>
     w && w.word && !phoneticFilling.has(String(w.word).toLowerCase())
@@ -119,13 +178,19 @@ async function fillPhoneticsAsync(words) {
 
   targets.forEach(w => phoneticFilling.add(String(w.word).toLowerCase()));
   try {
-    for (const w of targets) {
-      const p = await fetchPhonetic(w.word);
-      if (p.us || p.uk) {
-        getDb().run('UPDATE words SET us_phone = ?, uk_phone = ? WHERE id = ?',
-          [p.us || '', p.uk || '', w.id]);
+    const queue = [...targets];
+    const worker = async () => {
+      while (queue.length > 0) {
+        const w = queue.shift();
+        const p = await fetchPhonetic(w.word);
+        if (p.us || p.uk) {
+          getDb().run('UPDATE words SET us_phone = ?, uk_phone = ? WHERE id = ?',
+            [p.us || '', p.uk || '', w.id]);
+        }
       }
-    }
+    };
+    const size = Math.min(PHONETIC_CONCURRENCY, queue.length);
+    await Promise.all(Array.from({ length: size }, () => worker()));
     saveDatabase();
   } finally {
     targets.forEach(w => phoneticFilling.delete(String(w.word).toLowerCase()));
@@ -676,6 +741,10 @@ async function main() {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`\n🌐 词汇学习应用启动成功！`);
       console.log(`   监听地址: http://0.0.0.0:${PORT}`);
+
+      // 音标自动巡检：启动后补一次，之后每 10 分钟补一次缺音标的词
+      setTimeout(() => schedulePhoneticFill(null), 5000);
+      setInterval(() => schedulePhoneticFill(null), 10 * 60 * 1000);
     });
   } catch (e) {
     console.error('数据库初始化失败:', e);
