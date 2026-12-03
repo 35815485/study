@@ -1,7 +1,9 @@
 <template>
   <div class="container">
     <!-- 返回 -->
-    <button class="btn btn-ghost btn-sm mb-16" @click="exit">← 退出游戏</button>
+    <button class="btn btn-ghost btn-sm mb-16" @click="exit">
+      ← {{ isMistakeSource ? '返回错词本' : '退出游戏' }}
+    </button>
 
     <!-- 空状态 -->
     <div v-if="words.length === 0" class="card text-center">
@@ -405,6 +407,10 @@ function restart() {
 }
 
 function exit() {
+  if (isMistakeSource.value) {
+    router.push('/mistakes')
+    return
+  }
   router.push(`/groups/${groupId}/words`)
 }
 </script>

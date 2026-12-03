@@ -10,9 +10,6 @@
     <button class="btn btn-ghost btn-sm" :disabled="!audioUrl || recording" @click="playMine">
       ▶ 播放
     </button>
-    <button v-if="audioUrl && !recording" class="btn btn-ghost btn-sm" @click="reset">
-      🔄 重录
-    </button>
 
     <span v-if="hint" class="rec-hint">{{ hint }}</span>
   </div>
