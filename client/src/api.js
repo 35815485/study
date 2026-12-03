@@ -61,6 +61,7 @@ export const api = {
 
   // Review
   getDueWords: () => request('GET', '/review/due'),
+  getMistakes: () => request('GET', '/mistakes'),
   submitReview: (wordId, isCorrect) => request('POST', '/review/submit', { wordId, isCorrect }),
   resetWord: (wordId) => request('POST', `/review/reset/${wordId}`),
 

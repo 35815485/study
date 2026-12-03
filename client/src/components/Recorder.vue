@@ -56,24 +56,27 @@ async function start() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     const mime = pickMime()
-    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+    // 用局部变量持有，避免 stop() 里置空后 onstop 异步回调访问不到
+    const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+    recorder = rec
     chunks = []
 
-    recorder.ondataavailable = (e) => {
+    rec.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data)
     }
-    recorder.onstop = () => {
+    rec.onstop = () => {
       stream.getTracks().forEach(t => t.stop())
-      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' })
       if (blob.size > 0) {
         if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
         audioUrl.value = URL.createObjectURL(blob)
       } else {
         hint.value = '没有录到声音，请重试'
       }
+      if (recorder === rec) recorder = null
     }
 
-    recorder.start()
+    rec.start()
     recording.value = true
     seconds.value = 0
     timer = setInterval(() => {
@@ -99,7 +102,7 @@ function stop() {
   if (recorder && recorder.state !== 'inactive') {
     recorder.stop()
   }
-  recorder = null
+  // 不在这里置空：onstop 是异步回调，置空会导致拿不到 mimeType
 }
 
 function playMine() {

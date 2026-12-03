@@ -19,6 +19,21 @@
       </div>
     </div>
 
+    <!-- 错词本 -->
+    <div class="card mt-24 mistake-card" v-if="mistakeCount > 0">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2>❌ 错词本</h2>
+          <p class="text-light mt-8">
+            有 <strong class="text-danger">{{ mistakeCount }}</strong> 个单词还没攻克，连续答对 3 次即可移出
+          </p>
+        </div>
+        <button class="btn btn-primary btn-lg" @click="$router.push('/mistakes')">
+          去攻克 →
+        </button>
+      </div>
+    </div>
+
     <!-- 统计卡片 -->
     <div class="stats-grid mt-24">
       <div class="card stat-card">
@@ -84,6 +99,7 @@ const username = localStorage.getItem('username') || '同学'
 const stats = ref({})
 const groups = ref([])
 const dueCount = ref(0)
+const mistakeCount = ref(0)
 const selectedMode = ref('flashcard')
 
 const modes = [
@@ -107,6 +123,7 @@ onMounted(async () => {
     stats.value = s
     groups.value = gs
     dueCount.value = due.length
+    mistakeCount.value = s.mistakeWords || 0
   } catch (e) {
     console.error(e)
   }
@@ -122,6 +139,8 @@ onMounted(async () => {
 .hero h1 { font-size: 2rem; }
 .hero .text-light { color: rgba(255,255,255,0.8); }
 .due-card { border-left: 4px solid var(--warning); }
+.mistake-card { border-left: 4px solid var(--error); }
+.text-danger { color: var(--error); }
 .text-primary { color: var(--primary); }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .stat-card { text-align: center; padding: 20px; }

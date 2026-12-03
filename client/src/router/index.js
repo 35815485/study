@@ -7,6 +7,7 @@ const routes = [
   { path: '/groups/:id/words', component: () => import('../views/Words.vue'), meta: { requiresAuth: true } },
   { path: '/play/:mode/:groupId', component: () => import('../views/Play.vue'), meta: { requiresAuth: true } },
   { path: '/review', component: () => import('../views/Review.vue'), meta: { requiresAuth: true } },
+  { path: '/mistakes', component: () => import('../views/Mistakes.vue'), meta: { requiresAuth: true } },
   { path: '/admin', component: () => import('../views/Admin.vue'), meta: { requiresAuth: true } }
 ]
 

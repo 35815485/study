@@ -422,6 +422,25 @@ app.delete('/api/words/:id', auth, requireAdmin, (req, res) => {
 
 // ============== 学习/复习 ==============
 
+// 错词本：错过、未掌握、且连续答对不足 3 次的词
+app.get('/api/mistakes', auth, (req, res) => {
+  const rows = query(`
+    SELECT w.id AS id, w.word, w.english_def, w.chinese_def, w.group_id,
+           w.us_phone, w.uk_phone,
+           g.name AS group_name,
+           lr.level, lr.wrong_count, lr.correct_count, lr.last_reviewed,
+           COALESCE(lr.mistake_streak, 0) AS mistake_streak
+    FROM words w
+    JOIN groups g ON g.id = w.group_id
+    JOIN learning_records lr ON lr.word_id = w.id AND lr.user_id = ?
+    WHERE lr.wrong_count > 0
+      AND COALESCE(lr.mastered, 0) = 0
+      AND COALESCE(lr.mistake_streak, 0) < 3
+    ORDER BY lr.wrong_count DESC, lr.last_reviewed DESC
+  `, [req.userId]);
+  res.json(rows);
+});
+
 // 待复习：共享词库中、该用户未掌握的词（含从未学过的词）
 app.get('/api/review/due', auth, (req, res) => {
   const now = new Date().toISOString();
@@ -465,19 +484,22 @@ app.post('/api/review/submit', auth, (req, res) => {
   const mastered = newLevel >= 8 ? 1 : 0;
   const nextReview = getNextReviewTime(newLevel);
   const now = new Date().toISOString();
+  // 错词本移出规则：连续答对 3 次
+  const newStreak = isCorrect ? (row.mistake_streak || 0) + 1 : 0;
 
   run(`
     UPDATE learning_records
     SET level = ?,
         correct_count = correct_count + ?,
         wrong_count = wrong_count + ?,
+        mistake_streak = ?,
         last_reviewed = ?,
         next_review = ?,
         mastered = ?
     WHERE user_id = ? AND word_id = ?
-  `, [newLevel, isCorrect ? 1 : 0, isCorrect ? 0 : 1, now, nextReview, mastered, req.userId, wordId]);
+  `, [newLevel, isCorrect ? 1 : 0, isCorrect ? 0 : 1, newStreak, now, nextReview, mastered, req.userId, wordId]);
 
-  res.json({ level: newLevel, nextReview, mastered });
+  res.json({ level: newLevel, nextReview, mastered, mistakeStreak: newStreak });
 });
 
 app.post('/api/review/reset/:wordId', auth, (req, res) => {
@@ -509,13 +531,21 @@ app.get('/api/stats', auth, (req, res) => {
     WHERE COALESCE(lr.mastered, 0) = 0
       AND (lr.next_review IS NULL OR lr.next_review <= ?)
   `, [req.userId, now]) || { c: 0 };
+  const mistakes = queryOne(`
+    SELECT COUNT(*) as c FROM learning_records
+    WHERE user_id = ?
+      AND wrong_count > 0
+      AND COALESCE(mastered, 0) = 0
+      AND COALESCE(mistake_streak, 0) < 3
+  `, [req.userId]) || { c: 0 };
 
   const stats = {
     totalWords: totals.c || 0,
     masteredWords: records.masteredWords || 0,
     totalCorrect: records.totalCorrect || 0,
     totalWrong: records.totalWrong || 0,
-    dueWords: due.c || 0
+    dueWords: due.c || 0,
+    mistakeWords: mistakes.c || 0
   };
 
   const accuracy = (stats.totalCorrect + stats.totalWrong) > 0

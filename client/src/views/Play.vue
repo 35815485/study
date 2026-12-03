@@ -178,6 +178,7 @@ const route = useRoute()
 const router = useRouter()
 const mode = route.params.mode
 const groupId = route.params.groupId
+const isMistakeSource = computed(() => groupId === 'mistakes')
 
 const words = ref([])
 const currentIdx = ref(0)
@@ -194,12 +195,15 @@ const spellingInput = ref(null)
 const speechError = ref('')
 const isProcessing = ref(false) // 防重入锁
 
-const modeTitle = computed(() => ({
-  flashcard: '🎴 闪卡模式',
-  spelling: '✍️ 拼写挑战',
-  choice: '🎯 选择闯关',
-  listening: '🎧 听音选词'
-}[mode] || '游戏'))
+const modeTitle = computed(() => {
+  const base = {
+    flashcard: '🎴 闪卡模式',
+    spelling: '✍️ 拼写挑战',
+    choice: '🎯 选择闯关',
+    listening: '🎧 听音选词'
+  }[mode] || '游戏'
+  return isMistakeSource.value ? `❌ 错词专项 · ${base}` : base
+})
 
 const currentWord = computed(() => words.value[currentIdx.value] || {})
 
@@ -254,13 +258,21 @@ async function checkVoices() {
 onMounted(async () => {
   checkVoices()
   try {
-    const ws = await api.getWords(groupId)
-    if (ws.length === 0) return
+    const ws = isMistakeSource.value
+      ? await api.getMistakes()
+      : await api.getWords(groupId)
+    if (ws.length === 0) {
+      if (isMistakeSource.value) {
+        alert('错词本是空的，先去学点新词吧')
+        router.push('/mistakes')
+      }
+      return
+    }
     words.value = ws.sort(() => Math.random() - 0.5)
     prepareQuestion()
   } catch (e) {
     alert(e.message)
-    router.push('/groups')
+    router.push(isMistakeSource.value ? '/mistakes' : '/groups')
   }
 })
 

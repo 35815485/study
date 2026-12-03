@@ -90,6 +90,9 @@ async function initDatabase() {
   if (!hasColumn('words', 'uk_phone')) {
     _db.run("ALTER TABLE words ADD COLUMN uk_phone TEXT DEFAULT ''");
   }
+  if (!hasColumn('learning_records', 'mistake_streak')) {
+    _db.run("ALTER TABLE learning_records ADD COLUMN mistake_streak INTEGER DEFAULT 0");
+  }
 
   saveDatabase();
   return _db;
