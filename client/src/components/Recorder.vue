@@ -12,6 +12,21 @@
     </button>
 
     <span v-if="hint" class="rec-hint">{{ hint }}</span>
+
+    <!-- 诊断区：录音数据大小 / 实测时长 / 原生播放条 -->
+    <div v-if="audioUrl" class="rec-debug">
+      <span class="rec-debug-text">数据 {{ sizeText }} · 时长 {{ durationText }}</span>
+      <audio
+        ref="audioEl"
+        :src="audioUrl"
+        controls
+        preload="metadata"
+        class="rec-audio"
+        @loadedmetadata="onMeta"
+        @durationchange="onMeta"
+        @error="onAudioError"
+      ></audio>
+    </div>
   </div>
 </template>
 
@@ -28,10 +43,18 @@ const seconds = ref(0)
 const audioUrl = ref('')
 const hint = ref('')
 
+// 诊断信息
+const audioEl = ref(null)
+const blobBytes = ref(0)
+const duration = ref(null)
+const mimeUsed = ref('')
+
+const sizeText = ref('-')
+const durationText = ref('-')
+
 let recorder = null
 let chunks = []
 let timer = null
-let myAudio = null
 
 function pickMime() {
   if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return ''
@@ -56,6 +79,7 @@ async function start() {
     // 用局部变量持有，避免 stop() 里置空后 onstop 异步回调访问不到
     const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
     recorder = rec
+    mimeUsed.value = rec.mimeType || mime || 'audio/webm'
     chunks = []
 
     rec.ondataavailable = (e) => {
@@ -63,11 +87,20 @@ async function start() {
     }
     rec.onstop = () => {
       stream.getTracks().forEach(t => t.stop())
-      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' })
+      const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' })
       if (blob.size > 0) {
         if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
         audioUrl.value = URL.createObjectURL(blob)
+        blobBytes.value = blob.size
+        sizeText.value = formatBytes(blob.size)
+        duration.value = null
+        durationText.value = '读取中…'
+        // 正常 1 秒语音约 5~15KB；小于 2KB 基本只有容器头，说明没采到声音
+        hint.value = blob.size < 2000
+          ? `录音数据仅 ${blob.size} 字节，可能没有采到声音`
+          : ''
       } else {
+        sizeText.value = '0 B'
         hint.value = '没有录到声音，请重试'
       }
       if (recorder === rec) recorder = null
@@ -102,13 +135,33 @@ function stop() {
   // 不在这里置空：onstop 是异步回调，置空会导致拿不到 mimeType
 }
 
+function formatBytes(n) {
+  if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB'
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB'
+  return n + ' B'
+}
+
+function onMeta() {
+  const el = audioEl.value
+  if (!el) return
+  const d = el.duration
+  duration.value = Number.isFinite(d) ? d : null
+  durationText.value = Number.isFinite(d) ? d.toFixed(1) + 's' : '未知'
+}
+
+function onAudioError() {
+  const err = audioEl.value && audioEl.value.error
+  const code = err ? err.code : '?'
+  hint.value = `音频解码失败（code ${code}，格式 ${mimeUsed.value}）`
+}
+
 function playMine() {
-  if (!audioUrl.value) return
-  if (myAudio) {
-    try { myAudio.pause() } catch (e) { /* 忽略 */ }
-  }
-  myAudio = new Audio(audioUrl.value)
-  myAudio.play().catch(() => { hint.value = '播放失败，请重试' })
+  const el = audioEl.value
+  if (!audioUrl.value || !el) return
+  try { el.currentTime = 0 } catch (e) { /* 忽略 */ }
+  el.play().catch((e) => {
+    hint.value = '播放失败: ' + ((e && (e.name || e.message)) || e)
+  })
 }
 
 function reset() {
@@ -116,6 +169,10 @@ function reset() {
   audioUrl.value = ''
   hint.value = ''
   seconds.value = 0
+  blobBytes.value = 0
+  duration.value = null
+  sizeText.value = '-'
+  durationText.value = '-'
 }
 
 // 切换单词时清空上一段录音
@@ -126,7 +183,8 @@ watch(() => props.word, () => {
 
 onBeforeUnmount(() => {
   if (recording.value) stop()
-  if (myAudio) { try { myAudio.pause() } catch (e) {} }
+  const el = audioEl.value
+  if (el) { try { el.pause() } catch (e) {} }
   if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
 })
 </script>
@@ -146,5 +204,20 @@ onBeforeUnmount(() => {
 .rec-row .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+.rec-debug {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.rec-debug-text {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.rec-audio {
+  width: 100%;
+  height: 34px;
 }
 </style>
