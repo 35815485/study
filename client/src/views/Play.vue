@@ -42,6 +42,15 @@
           </button>
           <span v-if="orderMode === 'order'" class="os-tip">从上次位置接着</span>
         </div>
+
+        <!-- 管理员设置的起始页：点确认后才生效 -->
+        <div v-if="showStartHint" class="start-hint mt-8">
+          <span>
+            📌 管理员已设置本模式从第 {{ adminPage }} 页开始
+            （第 {{ pageRangeText(adminPage) }} 个词，每页 {{ PAGE_SIZE }} 个）
+          </span>
+          <button class="btn btn-primary btn-sm start-hint-btn" @click="useStartPage">从该页开始</button>
+        </div>
       </div>
 
       <!-- 该词历史答错次数 -->
@@ -215,6 +224,9 @@ const loading = ref(true)
 const rawWords = ref([])          // 接口原始顺序（按 id 升序），切换模式时用于重排
 const orderMode = ref('random')   // random | order
 const lastWordId = ref(null)      // 顺序模式下最后完成的词，用于下次续学
+const PAGE_SIZE = 20              // 起始页配置：每页词数
+const adminPage = ref(1)          // 管理员为该模式设置的起始页
+const usedPage = ref(0)           // 当前用户已确认采用的起始页（0 = 未确认）
 const currentIdx = ref(0)
 const correctCount = ref(0)
 const wrongCount = ref(0)
@@ -330,6 +342,15 @@ onMounted(async () => {
         orderMode.value = prog.order_mode === 'order' ? 'order' : 'random'
         lastWordId.value = prog.last_word_id == null ? null : Number(prog.last_word_id)
       } catch (e) { /* 进度读取失败不影响学习，按随机处理 */ }
+
+      try {
+        const [cfg, mine] = await Promise.all([
+          api.getModeConfig(groupId),
+          api.getModeProgress(groupId)
+        ])
+        adminPage.value = Number(cfg && cfg[mode]) || 1
+        usedPage.value = Number(mine && mine[mode]) || 0
+      } catch (e) { /* 起始页读取失败按默认处理 */ }
     }
 
     applyOrder()
@@ -497,9 +518,45 @@ function applyOrder() {
     words.value = orderedWords().map(w => ({ ...w, __orig: true }))
     setIndex(startIndexOfOrder())
   } else {
-    words.value = [...rawWords.value].sort(() => Math.random() - 0.5).map(w => ({ ...w, __orig: true }))
+    // 已确认起始页时，只在「该页到末尾」的范围内打乱
+    const startIdx = usedPage.value > 1
+      ? Math.min((usedPage.value - 1) * PAGE_SIZE, Math.max(0, rawWords.value.length - 1))
+      : 0
+    words.value = orderedWords().slice(startIdx)
+      .sort(() => Math.random() - 0.5)
+      .map(w => ({ ...w, __orig: true }))
     setIndex(0)
   }
+}
+
+const totalPages = computed(() => Math.max(1, Math.ceil(rawWords.value.length / PAGE_SIZE)))
+
+// 管理员设置的起始页与用户已确认的值不一致时才提示（点确认才生效）
+const showStartHint = computed(() =>
+  !isMistakeSource.value && adminPage.value > 1 && adminPage.value !== usedPage.value
+)
+
+function pageRangeText(p) {
+  const start = (p - 1) * PAGE_SIZE + 1
+  const end = Math.min(p * PAGE_SIZE, rawWords.value.length)
+  return `${start}~${end}`
+}
+
+async function useStartPage() {
+  const page = Math.min(Math.max(1, adminPage.value), totalPages.value)
+  usedPage.value = page
+
+  // 顺序模式：把续学锚点放在该页前一个词，下次进入自然从该页开始
+  if (orderMode.value === 'order') {
+    const ordered = orderedWords()
+    const startIdx = (page - 1) * PAGE_SIZE
+    const anchor = startIdx > 0 && ordered[startIdx - 1] ? ordered[startIdx - 1].id : 0
+    lastWordId.value = anchor
+    saveProgress(anchor)
+  }
+
+  api.saveModeProgress(groupId, mode, page).catch(() => { /* 保存失败不影响本次学习 */ })
+  applyOrder()
 }
 
 function saveProgress(wordId) {
@@ -671,6 +728,18 @@ function exit() {
 }
 .os-btn.os-active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .os-tip { font-size: 0.8rem; color: var(--text-light); }
+.start-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #3730a3;
+}
+.start-hint-btn { flex-shrink: 0; }
 
 @media (max-width: 768px) {
   .word-big { font-size: clamp(1.8rem, 9vw, 2.6rem); }

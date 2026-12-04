@@ -82,6 +82,68 @@ router.put('/groups/:id/progress', requireAuth, async (c) => {
   return c.json({ ok: true, order_mode: mode, last_word_id: lastWordId });
 });
 
+// ============== 各模式起始页 ==============
+
+const GAME_MODES = ['flashcard', 'spelling', 'choice', 'meaning'];
+
+// 管理员设置的起始页（全组共享），未设置的返回 1
+router.get('/groups/:id/mode-config', requireAuth, async (c) => {
+  const rows = await all(c.env.DB,
+    'SELECT mode, start_page FROM mode_config WHERE group_id = ?', [c.req.param('id')]);
+  const map = {};
+  GAME_MODES.forEach(m => { map[m] = 1; });
+  rows.forEach(r => {
+    if (GAME_MODES.includes(r.mode)) map[r.mode] = Number(r.start_page) || 1;
+  });
+  return c.json(map);
+});
+
+// 仅管理员可改
+router.put('/groups/:id/mode-config', requireAuth, requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const mode = body && body.mode;
+  if (!GAME_MODES.includes(mode)) return c.json({ error: '无效的模式' }, 400);
+  const page = Math.max(1, Number(body && body.start_page) || 1);
+
+  await run(c.env.DB, `
+    INSERT INTO mode_config (group_id, mode, start_page, updated_at)
+    VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(group_id, mode) DO UPDATE SET
+      start_page = excluded.start_page,
+      updated_at = CURRENT_TIMESTAMP
+  `, [c.req.param('id'), mode, page]);
+
+  return c.json({ ok: true, mode, start_page: page });
+});
+
+// 当前用户已确认采用的起始页
+router.get('/groups/:id/mode-progress', requireAuth, async (c) => {
+  const rows = await all(c.env.DB,
+    'SELECT mode, start_page FROM user_mode_progress WHERE user_id = ? AND group_id = ?',
+    [c.get('userId'), c.req.param('id')]);
+  const map = {};
+  rows.forEach(r => { map[r.mode] = Number(r.start_page) || 1; });
+  return c.json(map);
+});
+
+// 用户点「从该页开始」后写入
+router.put('/groups/:id/mode-progress', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const mode = body && body.mode;
+  if (!GAME_MODES.includes(mode)) return c.json({ error: '无效的模式' }, 400);
+  const page = Math.max(1, Number(body && body.start_page) || 1);
+
+  await run(c.env.DB, `
+    INSERT INTO user_mode_progress (user_id, group_id, mode, start_page, updated_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id, group_id, mode) DO UPDATE SET
+      start_page = excluded.start_page,
+      updated_at = CURRENT_TIMESTAMP
+  `, [c.get('userId'), c.req.param('id'), mode, page]);
+
+  return c.json({ ok: true, mode, start_page: page });
+});
+
 // ============== 单词 ==============
 
 router.get('/groups/:id/words', requireAuth, async (c) => {

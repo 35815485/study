@@ -71,6 +71,14 @@ export const api = {
   submitReview: (wordId, isCorrect) => request('POST', '/review/submit', { wordId, isCorrect }),
   resetWord: (wordId) => request('POST', `/review/reset/${wordId}`),
 
+  // 各模式起始页
+  getModeConfig: (groupId) => request('GET', `/groups/${groupId}/mode-config`),
+  saveModeConfig: (groupId, mode, startPage) =>
+    request('PUT', `/groups/${groupId}/mode-config`, { mode, start_page: startPage }),
+  getModeProgress: (groupId) => request('GET', `/groups/${groupId}/mode-progress`),
+  saveModeProgress: (groupId, mode, startPage) =>
+    request('PUT', `/groups/${groupId}/mode-progress`, { mode, start_page: startPage }),
+
   // Stats
   getStats: () => request('GET', '/stats'),
 

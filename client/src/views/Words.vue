@@ -14,6 +14,7 @@
       <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
       <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
       <button class="btn btn-primary" @click="startGame('meaning')">💡 释义选择</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="openStartPage">⚙️ 起始页</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
     </div>
@@ -75,6 +76,30 @@
         <div class="flex gap-8 mt-16">
           <button class="btn btn-ghost flex-1" @click="showEdit = false">取消</button>
           <button class="btn btn-primary flex-1" @click="saveEdit">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 各模式起始页（仅管理员） -->
+    <div class="modal" v-if="showStartPage" @click.self="showStartPage = false">
+      <div class="modal-content card">
+        <h2>⚙️ 各模式起始页</h2>
+        <p class="text-light mt-8">
+          每页 {{ PAGE_SIZE }} 个词（按添加顺序）。学生进入游戏时默认仍从自己的上次位置继续，
+          看到提示后点「从该页开始」才会采用这里的设置。
+        </p>
+        <div class="mt-16">
+          <div v-for="m in modeRows" :key="m.key" class="start-row">
+            <span class="start-label">{{ m.label }}</span>
+            <input v-model.number="startPages[m.key]" type="number" min="1" :max="totalPages"
+              class="input start-input">
+            <span class="text-light">第 {{ startPages[m.key] || 1 }} 页 · 第 {{ pageRange(startPages[m.key]) }} 个词</span>
+          </div>
+        </div>
+        <p class="text-light mt-8">本组共 {{ words.length }} 个词，最多 {{ totalPages }} 页。</p>
+        <div class="flex gap-8 mt-16">
+          <button class="btn btn-ghost flex-1" @click="showStartPage = false">取消</button>
+          <button class="btn btn-primary flex-1" @click="saveStartPages">保存</button>
         </div>
       </div>
     </div>
@@ -155,6 +180,54 @@ async function onPickTxt(e) {
   }
 }
 const newWord = ref({ word: '', englishDef: '', chineseDef: '' })
+
+// ===== 各模式起始页（管理员设置，全组共享）=====
+const PAGE_SIZE = 20
+const showStartPage = ref(false)
+const startPages = ref({ flashcard: 1, spelling: 1, choice: 1, meaning: 1 })
+const modeRows = [
+  { key: 'flashcard', label: '🎴 闪卡模式' },
+  { key: 'spelling', label: '✍️ 拼写挑战' },
+  { key: 'choice', label: '🎯 选择闯关' },
+  { key: 'meaning', label: '💡 释义选择' }
+]
+const totalPages = computed(() => Math.max(1, Math.ceil(words.value.length / PAGE_SIZE)))
+
+function pageRange(p) {
+  const page = Math.min(Math.max(1, Number(p) || 1), totalPages.value)
+  const start = (page - 1) * PAGE_SIZE + 1
+  const end = Math.min(page * PAGE_SIZE, words.value.length)
+  return `${start}~${end}`
+}
+
+async function openStartPage() {
+  try {
+    const cfg = await api.getModeConfig(groupId)
+    startPages.value = {
+      flashcard: Number(cfg.flashcard) || 1,
+      spelling: Number(cfg.spelling) || 1,
+      choice: Number(cfg.choice) || 1,
+      meaning: Number(cfg.meaning) || 1
+    }
+    showStartPage.value = true
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+async function saveStartPages() {
+  try {
+    for (const m of modeRows) {
+      const p = Math.min(Math.max(1, Number(startPages.value[m.key]) || 1), totalPages.value)
+      await api.saveModeConfig(groupId, m.key, p)
+      startPages.value[m.key] = p
+    }
+    showStartPage.value = false
+    alert('起始页已保存；学生进入游戏后点「从该页开始」生效。')
+  } catch (e) {
+    alert('保存失败: ' + e.message)
+  }
+}
 
 const levelColors = [
   '#94a3b8', '#ef4444', '#f97316', '#f59e0b', '#84cc16',
@@ -302,4 +375,7 @@ function formatTime(isoStr) {
 .text-success { color: var(--success); font-weight: 600; }
 .text-error { color: var(--error); font-weight: 600; }
 code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+.start-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.start-label { width: 110px; font-weight: 600; }
+.start-input { width: 90px; }
 </style>

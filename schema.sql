@@ -48,6 +48,28 @@ CREATE TABLE IF NOT EXISTS learning_records (
   UNIQUE(user_id, word_id)
 );
 
+-- 每种游戏模式的起始页（管理员设置，全组共享）
+CREATE TABLE IF NOT EXISTS mode_config (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id   INTEGER NOT NULL,
+  mode       TEXT NOT NULL,
+  start_page INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(group_id, mode),
+  FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+);
+
+-- 用户已确认采用的起始页（点「从该页开始」后写入）
+CREATE TABLE IF NOT EXISTS user_mode_progress (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  group_id   INTEGER NOT NULL,
+  mode       TEXT NOT NULL,
+  start_page INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, group_id, mode)
+);
+
 CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id);
 CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word));
 CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id);
