@@ -5,10 +5,12 @@ import { all, first, batch, run } from './db.js';
 const cache = new Map();     // word(lower) -> { us, uk }
 const retry = new Map();     // word(lower) -> { count, nextAt }
 const filling = new Set();   // 正在补全的 word(lower)
+const forceAt = new Map();   // word(lower) -> 上次强制查询时间戳
 
 const MAX_RETRY = 4;
 const CONCURRENCY = 4;
 const FILL_PER_REQUEST = 6;  // 每次请求最多补 6 个，避免超出子请求上限
+const FORCE_COOLDOWN = 5 * 60 * 1000; // 实时强制补全：同一词 5 分钟内只强查一次
 
 function canRetry(key) {
   const r = retry.get(key);
@@ -63,12 +65,20 @@ async function queryYoudao(key) {
  * 1) 有道返回整词/整词组音标
  * 2) 词组查不到时逐词查再拼接（zero error → /ˈzɪəroʊ/ + /ˈerər/）
  * 3) 失败按退避策略重试，不永久拉黑
+ * force=true：用户正在复习该词时的实时补全，忽略失败上限，但 5 分钟内同一词只强查一次
  */
-export async function fetchPhonetic(word) {
+export async function fetchPhonetic(word, force = false) {
   const key = String(word || '').trim().toLowerCase();
   if (!key) return { us: '', uk: '' };
   if (cache.has(key)) return cache.get(key);
-  if (!canRetry(key)) return { us: '', uk: '' };
+
+  if (force) {
+    const last = forceAt.get(key) || 0;
+    if (Date.now() - last < FORCE_COOLDOWN) return { us: '', uk: '' };
+    forceAt.set(key, Date.now());
+  } else if (!canRetry(key)) {
+    return { us: '', uk: '' };
+  }
 
   const direct = await queryYoudao(key);
   if (direct.us || direct.uk) {
@@ -82,7 +92,7 @@ export async function fetchPhonetic(word) {
     const usParts = [];
     const ukParts = [];
     for (const t of tokens) {
-      const p = await fetchPhonetic(t);
+      const p = await fetchPhonetic(t, force);
       if (p.us) usParts.push(p.us);
       if (p.uk) ukParts.push(p.uk);
     }

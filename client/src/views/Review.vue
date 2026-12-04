@@ -131,7 +131,8 @@ async function ensurePhone(w) {
   if (!w || !w.word) return
   if (w.us_phone || w.uk_phone) return
   try {
-    const p = await api.getPhonetic(w.word)
+    // force=1：实时补全，绕过后台补全的失败上限
+    const p = await api.getPhonetic(w.word, true)
     if (p && (p.us || p.uk)) {
       w.us_phone = p.us || ''
       w.uk_phone = p.uk || ''

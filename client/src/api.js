@@ -61,7 +61,8 @@ export const api = {
     request('PUT', `/groups/${groupId}/progress`, { order_mode: orderMode, last_word_id: lastWordId }),
 
   // 音标
-  getPhonetic: (word) => request('GET', `/phonetic?word=${encodeURIComponent(word)}`),
+  getPhonetic: (word, force = false) =>
+    request('GET', `/phonetic?word=${encodeURIComponent(word)}${force ? '&force=1' : ''}`),
   fillPhonetics: (limit = 20) => request('POST', '/phonetics/fill', { limit }),
 
   // Review

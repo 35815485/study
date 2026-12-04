@@ -12,7 +12,9 @@ router.get('/phonetic', requireAuth, async (c) => {
   const word = String(c.req.query('word') || '').trim();
   if (!word) return c.json({ error: '缺少 word 参数' }, 400);
 
-  const p = await fetchPhonetic(word);
+  // force=1：复习/答题时实时补全，忽略后台补全的失败上限
+  const force = c.req.query('force') === '1';
+  const p = await fetchPhonetic(word, force);
   // 顺手写入数据库，后续加载无需再查
   if (p.us || p.uk) {
     try {
