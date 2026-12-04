@@ -105,7 +105,8 @@ const selectedMode = ref('flashcard')
 const modes = [
   { key: 'flashcard', icon: '🎴', title: '闪卡模式', desc: '翻转卡片记忆单词' },
   { key: 'spelling', icon: '✍️', title: '拼写挑战', desc: '看定义写单词' },
-  { key: 'choice', icon: '🎯', title: '选择闯关', desc: '四选一选择题' }
+  { key: 'choice', icon: '🎯', title: '选择闯关', desc: '四选一选择题' },
+  { key: 'meaning', icon: '💡', title: '释义选择', desc: '看单词选中文意思' }
 ]
 
 function selectMode(key) {
