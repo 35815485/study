@@ -5,13 +5,16 @@
       <div class="flex gap-8 flex-wrap" v-if="isAdmin">
         <button class="btn btn-ghost btn-sm" @click="doExport">⚡ 导出备份</button>
         <button class="btn btn-ghost btn-sm" @click="triggerImport">📥 导入 JSON</button>
-        <button class="btn btn-ghost btn-sm" @click="fillPhonetics">🔤 立即补全音标</button>
+        <button class="btn btn-ghost btn-sm" :disabled="filling" @click="fillPhonetics">
+          {{ filling ? '⏳ 补全中…' : '🔤 立即补全音标' }}
+        </button>
         <input ref="fileInput" type="file" accept=".json" style="display:none" @change="handleImport">
         <button class="btn btn-primary btn-sm" @click="showCreate = true">+ 新建分组</button>
       </div>
     </div>
     <div class="text-light mt-8" v-if="isAdmin && groups.length > 0">💾 词库为共享数据，重新部署会丢失，请定期导出备份。</div>
     <div class="text-light mt-8" v-else-if="!isAdmin">📖 词库由管理员统一维护，你可以自由学习和复习。</div>
+    <div class="text-light mt-8" v-if="fillProgress">{{ fillProgress }}</div>
 
     <div class="card mt-24" v-if="groups.length === 0">
       <p class="text-center text-light">还没有词汇组，创建一个开始吧！</p>
@@ -68,6 +71,8 @@ const showCreate = ref(false)
 const editingGroup = ref(null)
 const form = ref({ name: '', description: '' })
 const fileInput = ref(null)
+const filling = ref(false)
+const fillProgress = ref('')
 
 onMounted(loadGroups)
 
@@ -116,13 +121,22 @@ async function loadGroups() {
 }
 
 async function fillPhonetics() {
+  if (filling.value) return
+  filling.value = true
+  let filled = 0
   try {
-    const r = await api.fillPhonetics()
-    alert(r.pending > 0
-      ? `已开始补全 ${r.pending} 个单词的音标，后台自动进行，稍后刷新即可查看。\n（词组会逐词合成音标，个别词组可能仍无音标）`
-      : '所有单词都已有音标，无需补全。')
+    // 每批 20 个，循环直到补完或本批一个都没补到（剩下的大概率是词典确实没有音标）
+    for (let i = 0; i < 40; i++) {
+      const r = await api.fillPhonetics(20)
+      filled += r.filled || 0
+      fillProgress.value = `🔤 已补全 ${filled} 个，剩余 ${r.pending} 个`
+      if (!r.pending || !r.filled) break
+    }
+    alert(fillProgress.value + '\n（词组为逐词合成，个别词可能仍无音标）')
   } catch (e) {
     alert('补全失败: ' + e.message)
+  } finally {
+    filling.value = false
   }
 }
 

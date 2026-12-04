@@ -2,7 +2,7 @@
 import { Hono } from 'hono';
 import { all, first, insert, run, batch } from '../db.js';
 import { requireAuth, requireAdmin } from '../auth.js';
-import { schedulePhoneticFill, fillPhoneticForWord } from '../phonetic.js';
+import { schedulePhoneticFill, fillPhoneticForWord, fillPhoneticBatch } from '../phonetic.js';
 import { execCtx } from '../ctx.js';
 
 const router = new Hono();
@@ -97,7 +97,21 @@ router.get('/groups/:id/words', requireAuth, async (c) => {
     ORDER BY w.id ASC
   `, [c.get('userId'), groupId]);
 
-  // 缺音标的词在后台补全，不阻塞本次返回
+  // 首屏同步补 6 个缺音标的词，并把结果直接合并进本次响应（无需刷新）
+  if (words.some(w => !w.us_phone)) {
+    try {
+      const { results } = await fillPhoneticBatch(c.env.DB, 6);
+      if (results.length > 0) {
+        const map = new Map(results.map(r => [r.id, r]));
+        for (const w of words) {
+          const r = map.get(w.id);
+          if (r) { w.us_phone = r.us; w.uk_phone = r.uk; }
+        }
+      }
+    } catch (e) { /* 音标是增强项，失败不影响词表返回 */ }
+  }
+
+  // 剩下的在后台继续补，不阻塞本次返回
   await schedulePhoneticFill(c.env.DB, execCtx(c), groupId);
 
   return c.json(words);

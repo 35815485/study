@@ -1,6 +1,6 @@
 // 音标：有道词典 jsonapi + 词组合成 + 失败退避重试
 // Pages Functions 没有定时任务，改为「请求触发 + waitUntil 后台补」
-import { all, batch, run } from './db.js';
+import { all, first, batch, run } from './db.js';
 
 const cache = new Map();     // word(lower) -> { us, uk }
 const retry = new Map();     // word(lower) -> { count, nextAt }
@@ -135,6 +135,54 @@ export function fillPhoneticForWord(db, ctx, id, word) {
 
   if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
   else return job;
+}
+
+// 统计还缺美式音标的词数（UK 有但 US 空也算缺，便于界面进度收敛）
+export async function countMissingPhonetic(db) {
+  const r = await first(db,
+    "SELECT COUNT(*) as c FROM words WHERE us_phone IS NULL OR us_phone = ''");
+  return r ? Number(r.c) || 0 : 0;
+}
+
+/**
+ * 同步补全一批（最多 limit 个），返回补到的音标，供调用方直接合并进响应
+ * 用于「首屏阻塞补 6 个」和「按钮分批循环」
+ */
+export async function fillPhoneticBatch(db, limit = 6) {
+  const rows = await all(db,
+    "SELECT id, word FROM words WHERE us_phone IS NULL OR us_phone = '' LIMIT ?",
+    [limit]);
+
+  const targets = rows.filter(w => w.word && !filling.has(String(w.word).toLowerCase()));
+  if (targets.length === 0) return { filled: 0, results: [] };
+
+  targets.forEach(w => filling.add(String(w.word).toLowerCase()));
+
+  const results = [];
+  const updates = [];
+  try {
+    const queue = [...targets];
+    const worker = async () => {
+      while (queue.length > 0) {
+        const w = queue.shift();
+        const p = await fetchPhonetic(w.word);
+        if (p.us || p.uk) {
+          results.push({ id: w.id, us: p.us || '', uk: p.uk || '' });
+          updates.push(
+            db.prepare('UPDATE words SET us_phone = ?, uk_phone = ? WHERE id = ?')
+              .bind(p.us || '', p.uk || '', w.id)
+          );
+        }
+      }
+    };
+    const size = Math.min(CONCURRENCY, queue.length);
+    await Promise.all(Array.from({ length: size }, () => worker()));
+    if (updates.length > 0) await batch(db, updates);
+  } finally {
+    targets.forEach(w => filling.delete(String(w.word).toLowerCase()));
+  }
+
+  return { filled: results.length, results };
 }
 
 // 找出缺音标的词，交给 waitUntil 后台补全（不阻塞本次响应）

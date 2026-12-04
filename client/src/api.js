@@ -62,7 +62,7 @@ export const api = {
 
   // 音标
   getPhonetic: (word) => request('GET', `/phonetic?word=${encodeURIComponent(word)}`),
-  fillPhonetics: () => request('POST', '/phonetics/fill'),
+  fillPhonetics: (limit = 20) => request('POST', '/phonetics/fill', { limit }),
 
   // Review
   getDueWords: () => request('GET', '/review/due'),

@@ -1,10 +1,9 @@
 // 音标查询 / 批量补全 / 发音音频代理
 import { Hono } from 'hono';
-import { all, run } from '../db.js';
+import { run } from '../db.js';
 import { requireAuth, requireAdmin } from '../auth.js';
-import { fetchPhonetic, schedulePhoneticFill } from '../phonetic.js';
+import { fetchPhonetic, fillPhoneticBatch, countMissingPhonetic } from '../phonetic.js';
 import { getAudioResponse } from '../audio.js';
-import { execCtx } from '../ctx.js';
 
 const router = new Hono();
 
@@ -25,12 +24,16 @@ router.get('/phonetic', requireAuth, async (c) => {
   return c.json(p);
 });
 
-// 管理员手动触发：为缺音标的词补全
+// 管理员手动触发：分批补全缺音标的词（前端循环调用直到 pending 为 0）
 router.post('/phonetics/fill', requireAuth, requireAdmin, async (c) => {
-  const rows = await all(c.env.DB,
-    "SELECT id, word FROM words WHERE us_phone IS NULL OR us_phone = ''");
-  await schedulePhoneticFill(c.env.DB, execCtx(c), null);
-  return c.json({ ok: true, pending: rows.length });
+  const body = await c.req.json().catch(() => ({}));
+  const limit = Math.min(30, Math.max(1, Number(body && body.limit) || 20));
+
+  const before = await countMissingPhonetic(c.env.DB);
+  const { filled } = await fillPhoneticBatch(c.env.DB, limit);
+  const pending = await countMissingPhonetic(c.env.DB);
+
+  return c.json({ ok: true, filled, before, pending });
 });
 
 // 发音音频代理（绕开浏览器跨域 / 外网访问限制）
