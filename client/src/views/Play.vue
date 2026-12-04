@@ -99,7 +99,11 @@
       <div v-else-if="mode === 'spelling'" class="game-area mt-16">
         <div class="card spelling-card text-center">
           <div class="def-en">{{ currentWord.english_def }}</div>
-          <div class="def-cn mt-8">{{ currentWord.chinese_def }}</div>
+          <!-- 中文释义默认模糊，点一下才显示，避免直接照中文拼写 -->
+          <div v-if="currentWord.chinese_def" class="def-cn mt-8 cn-blur"
+            :class="{ revealed: showCn }" @click="showCn = true">
+            {{ currentWord.chinese_def }}
+          </div>
           <button class="btn btn-ghost btn-sm mt-16" @click="playSpeak(currentWord.word)">🔊 听发音提示</button>
         </div>
         <div class="card mt-16">
@@ -227,6 +231,7 @@ const lastWordId = ref(null)      // 顺序模式下最后完成的词，用于�
 const PAGE_SIZE = 20              // 起始页配置：每页词数
 const adminPage = ref(1)          // 管理员为该模式设置的起始页
 const usedPage = ref(0)           // 当前用户已确认采用的起始页（0 = 未确认）
+const showCn = ref(false)         // 拼写模式下中文释义是否已点开
 const currentIdx = ref(0)
 const correctCount = ref(0)
 const wrongCount = ref(0)
@@ -376,6 +381,7 @@ function prepareQuestion() {
   isProcessing.value = false
   speechError.value = ''
   needRewrite.value = false
+  showCn.value = false
 
   // 选择类模式：先生成选项
   if (mode === 'choice' || mode === 'meaning') {
@@ -740,6 +746,14 @@ function exit() {
   color: #3730a3;
 }
 .start-hint-btn { flex-shrink: 0; }
+/* 拼写模式：中文释义默认模糊，点击后清晰 */
+.cn-blur {
+  filter: blur(6px);
+  cursor: pointer;
+  user-select: none;
+  transition: filter 0.2s ease;
+}
+.cn-blur.revealed { filter: none; cursor: default; }
 
 @media (max-width: 768px) {
   .word-big { font-size: clamp(1.8rem, 9vw, 2.6rem); }
