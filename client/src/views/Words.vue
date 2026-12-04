@@ -13,7 +13,6 @@
       <button class="btn btn-primary" @click="startGame('flashcard')">🎴 闪卡模式</button>
       <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
       <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
-      <button class="btn btn-primary" @click="startGame('listening')">🎧 听音选词</button>
       <button class="btn btn-primary" @click="startGame('meaning')">💡 释义选择</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>

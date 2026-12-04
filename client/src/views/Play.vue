@@ -135,31 +135,6 @@
         </div>
       </div>
 
-      <!-- ========== 听音选词 ========== -->
-      <div v-else-if="mode === 'listening'" class="game-area mt-16">
-        <div class="card text-center">
-          <button class="btn btn-primary btn-lg play-sound" @click="playSpeak(currentWord.word)">
-            🔊 点击听发音
-          </button>
-          <div class="text-light mt-16">听完后从下面选择正确的单词</div>
-        </div>
-        <div class="choices-grid mt-16">
-          <button v-for="(opt, i) in choices" :key="'l' + i"
-            class="choice-btn card"
-            :class="choiceClass(i)"
-            :disabled="answered"
-            @click="handleChoose(i)">
-            <span class="opt-letter">{{ String.fromCharCode(65 + i) }}</span>
-            <span class="opt-text">{{ opt }}</span>
-          </button>
-        </div>
-        <div v-if="answered" class="choice-feedback" :class="isCorrect ? 'correct' : 'wrong'">
-          {{ isCorrect ? '🎉 对了！' : `😅 正确答案是 ${currentWord.word}` }}
-        </div>
-        <div class="text-center mt-16">
-          <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
-        </div>
-      </div>
       <!-- ========== 释义选择（单词+英文释义 → 选中文） ========== -->
       <div v-else-if="mode === 'meaning'" class="game-area mt-16">
         <div class="card text-center">
@@ -253,7 +228,6 @@ const modeTitle = computed(() => {
     flashcard: '🎴 闪卡模式',
     spelling: '✍️ 拼写挑战',
     choice: '🎯 选择闯关',
-    listening: '🎧 听音选词',
     meaning: '💡 释义选择'
   }[mode] || '游戏'
   return isMistakeSource.value ? `❌ 错词专项 · ${base}` : base
@@ -323,6 +297,11 @@ async function checkVoices() {
 // ========== 生命周期 ==========
 
 onMounted(async () => {
+  // 已下线的模式（如 listening）直接跳回，避免出现空白页面
+  if (!['flashcard', 'spelling', 'choice', 'meaning'].includes(mode)) {
+    router.replace(isMistakeSource.value ? '/mistakes' : `/groups/${groupId}/words`)
+    return
+  }
   checkVoices()
   try {
     const ws = isMistakeSource.value
@@ -369,16 +348,12 @@ function prepareQuestion() {
   speechError.value = ''
 
   // 选择类模式：先生成选项
-  if (mode === 'choice' || mode === 'listening' || mode === 'meaning') {
+  if (mode === 'choice' || mode === 'meaning') {
     buildChoices()
   }
   // 拼写模式：聚焦输入框
   if (mode === 'spelling') {
     nextTick(() => spellingInput.value?.focus())
-  }
-  // 听音模式：自动朗读新单词
-  if (mode === 'listening') {
-    nextTick(() => playSpeak(currentWord.value.word))
   }
 }
 
@@ -633,8 +608,6 @@ function exit() {
 .finish-num { font-size: 2rem; font-weight: 700; }
 .finish-num.correct { color: var(--success); }
 .finish-num.wrong { color: var(--error); }
-
-.play-sound { font-size: 1.3rem; padding: 20px 40px; }
 
 .error-tip {
   background: #fef3c7; color: var(--warning);
