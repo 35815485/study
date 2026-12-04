@@ -102,7 +102,8 @@
             :class="{ 'input-correct': answered && (isCorrect || rewriteOk), 'input-wrong': answered && !isCorrect && !rewriteOk }">
           <div v-if="answered" class="feedback mt-16" :class="isCorrect || rewriteOk ? 'correct' : 'wrong'">
             <template v-if="isCorrect">🎉 太棒了！</template>
-            <template v-else-if="!rewriteOk">😅 正确答案是: {{ currentWord.word }}，请照着拼写一遍才能继续</template>
+            <template v-else-if="!rewriteOk && !userInput.trim()">😅 正确答案是: {{ currentWord.word }}，请照着拼写一遍才能继续</template>
+            <template v-else-if="!rewriteOk">✍️ 继续输入正确拼写（清空输入可再看答案）</template>
             <template v-else>✅ 订正正确，可以继续了</template>
           </div>
           <div class="flex gap-8 mt-16">
