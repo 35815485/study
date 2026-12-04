@@ -5,8 +5,13 @@
       ← {{ isMistakeSource ? '返回错词本' : '退出游戏' }}
     </button>
 
+    <!-- 加载中 -->
+    <div v-if="loading" class="card text-center">
+      <p class="text-light">⏳ 载入中…</p>
+    </div>
+
     <!-- 空状态 -->
-    <div v-if="words.length === 0" class="card text-center">
+    <div v-else-if="words.length === 0" class="card text-center">
       <p class="text-light">这个分组里还没有单词，先去添加吧！</p>
       <button class="btn btn-primary mt-16" @click="exit">返回</button>
     </div>
@@ -37,6 +42,11 @@
           </button>
           <span v-if="orderMode === 'order'" class="os-tip">从上次位置接着</span>
         </div>
+      </div>
+
+      <!-- 该词历史答错次数 -->
+      <div v-if="currentWrongCount > 0" class="wrong-flag mt-8">
+        ⚠️ 这个词累计答错 {{ currentWrongCount }} 次
       </div>
 
       <!-- 语音状态提示 -->
@@ -150,9 +160,32 @@
           <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
         </div>
       </div>
+      <!-- ========== 释义选择（单词+英文释义 → 选中文） ========== -->
+      <div v-else-if="mode === 'meaning'" class="game-area mt-16">
+        <div class="card text-center">
+          <div class="word-big">{{ currentWord.word }}</div>
+          <div v-if="phoneOf(currentWord)" class="word-phone">{{ phoneOf(currentWord) }}</div>
+          <div class="def-en mt-16">{{ currentWord.english_def }}</div>
+          <button class="btn btn-ghost btn-sm mt-16" @click="playSpeak(currentWord.word)">🔊 听发音</button>
+        </div>
+        <div class="choices-grid mt-16">
+          <button v-for="(opt, i) in choices" :key="'m' + i"
+            class="choice-btn card"
+            :class="choiceClass(i)"
+            :disabled="answered"
+            @click="handleChoose(i)">
+            <span class="opt-letter">{{ String.fromCharCode(65 + i) }}</span>
+            <span class="opt-text">{{ opt }}</span>
+          </button>
+        </div>
+        <div v-if="answered" class="choice-feedback" :class="isCorrect ? 'correct' : 'wrong'">
+          {{ isCorrect ? '🎉 对了！' : `😅 正确答案：${correctText}` }}
+        </div>
+        <div class="text-center mt-16">
+          <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
+        </div>
+      </div>
     </div>
-
-    <!-- 完成 -->
     <template v-else>
       <div class="card finish-card text-center">
         <div class="finish-icon">🏆</div>
@@ -197,6 +230,7 @@ const groupId = route.params.groupId
 const isMistakeSource = computed(() => groupId === 'mistakes')
 
 const words = ref([])
+const loading = ref(true)
 const rawWords = ref([])          // 接口原始顺序（按 id 升序），切换模式时用于重排
 const orderMode = ref('random')   // random | order
 const lastWordId = ref(null)      // 顺序模式下最后完成的词，用于下次续学
@@ -219,12 +253,26 @@ const modeTitle = computed(() => {
     flashcard: '🎴 闪卡模式',
     spelling: '✍️ 拼写挑战',
     choice: '🎯 选择闯关',
-    listening: '🎧 听音选词'
+    listening: '🎧 听音选词',
+    meaning: '💡 释义选择'
   }[mode] || '游戏'
   return isMistakeSource.value ? `❌ 错词专项 · ${base}` : base
 })
 
 const currentWord = computed(() => words.value[currentIdx.value] || {})
+
+// 该词历史累计答错次数（本地作答后立即累加，不用等接口）
+const currentWrongCount = computed(() => Number(currentWord.value.wrong_count || 0))
+
+// 释义选项的正确答案：中文释义，缺失时用英文释义兜底
+function answerTextOf(w) {
+  if (!w) return ''
+  return w.chinese_def || w.english_def || ''
+}
+
+const correctText = computed(() =>
+  mode === 'meaning' ? answerTextOf(currentWord.value) : currentWord.value.word
+)
 
 const accent = ref(getAccent())
 
@@ -301,6 +349,8 @@ onMounted(async () => {
   } catch (e) {
     alert(e.message)
     router.push(isMistakeSource.value ? '/mistakes' : '/groups')
+  } finally {
+    loading.value = false
   }
 })
 
@@ -319,7 +369,7 @@ function prepareQuestion() {
   speechError.value = ''
 
   // 选择类模式：先生成选项
-  if (mode === 'choice' || mode === 'listening') {
+  if (mode === 'choice' || mode === 'listening' || mode === 'meaning') {
     buildChoices()
   }
   // 拼写模式：聚焦输入框
@@ -338,29 +388,31 @@ function buildChoices() {
     choices.value = ['?', '?', '?', '?']
     return
   }
-  const currentId = current.id
-  const others = words.value.filter(w => w.id !== currentId)
-  // 选 3 个干扰项
-  let distractors = [...others]
-    .sort(() => Math.random() - 0.5)
-    .slice(0, Math.min(3, others.length))
-    .map(w => w.word)
-  // 不够用什么补齐？用已有的单词的变种，不显示占位符
-  while (distractors.length < 3 && others.length > 0) {
-    // 随机再选一个
-    const extra = others.sort(() => Math.random() - 0.5).slice(0, 3 - distractors.length)
-    distractors = distractors.concat(extra.map(w => w.word))
-  }
-  if (distractors.length < 3) {
-    // 实在不够就用简单的占位，但标记好
-    distractors = distractors.concat(['---', '***', '???'].slice(0, 3 - distractors.length))
-  }
-  const all = [current.word, ...distractors]
-  choices.value = all.sort(() => Math.random() - 0.5)
-  console.log('[choices] 当前单词:', current.word, '选项:', choices.value)
+  // 释义选择：选项是中文释义（缺失用英文兜底）；其它模式选项是英文单词
+  const correct = mode === 'meaning' ? answerTextOf(current) : current.word
+  const pool = words.value
+    .filter(w => w.id !== current.id)
+    .map(w => (mode === 'meaning' ? answerTextOf(w) : w.word))
+    .filter(t => t && t !== correct)
+
+  const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 3)
+  choices.value = [correct, ...distractors].sort(() => Math.random() - 0.5)
 }
 
 // ========== 答题 handler（每种模式独立，互不干扰） ==========
+
+// 答错回炉：把该词追加到本轮队列末尾，稍后再出现，直到答对一次
+function requeueCurrent() {
+  const w = currentWord.value
+  if (!w || !w.id) return
+  words.value.push({ ...w, __orig: false })
+}
+
+function markWrong() {
+  const w = currentWord.value
+  if (w) w.wrong_count = Number(w.wrong_count || 0) + 1
+  requeueCurrent()
+}
 
 function handleAnswer(correct) {
   // 闪卡模式防重入：用 isProcessing 而不是 answered
@@ -370,7 +422,7 @@ function handleAnswer(correct) {
   flipped.value = false
 
   if (correct) correctCount.value++
-  else wrongCount.value++
+  else { wrongCount.value++; markWrong() }
   api.submitReview(currentWord.value.id, correct).catch(e => console.warn(e))
 
   setTimeout(() => {
@@ -389,7 +441,7 @@ function handleCheckSpelling() {
   answered.value = true
   isCorrect.value = isRight
   if (isRight) correctCount.value++
-  else wrongCount.value++
+  else { wrongCount.value++; markWrong() }
   api.submitReview(currentWord.value.id, isRight).catch(e => console.warn(e))
 }
 
@@ -397,20 +449,20 @@ function handleChoose(i) {
   if (answered.value) return
   selectedChoice.value = i
   const chosen = choices.value[i]
-  const isRight = chosen === currentWord.value.word
+  const isRight = chosen === correctText.value
   answered.value = true
   isCorrect.value = isRight
   if (isRight) correctCount.value++
-  else wrongCount.value++
+  else { wrongCount.value++; markWrong() }
   api.submitReview(currentWord.value.id, isRight).catch(e => console.warn(e))
 }
 
 function choiceClass(i) {
   if (!answered.value) return ''
-  const word = choices.value[i]
-  const correctWord = currentWord.value.word
-  if (word === correctWord) return 'choice-correct'
-  if (i === selectedChoice.value && word !== correctWord) return 'choice-wrong'
+  const opt = choices.value[i]
+  const correct = correctText.value
+  if (opt === correct) return 'choice-correct'
+  if (i === selectedChoice.value && opt !== correct) return 'choice-wrong'
   return 'choice-disabled'
 }
 
@@ -438,10 +490,10 @@ function setIndex(i) {
 
 function applyOrder() {
   if (orderMode.value === 'order') {
-    words.value = orderedWords()
+    words.value = orderedWords().map(w => ({ ...w, __orig: true }))
     setIndex(startIndexOfOrder())
   } else {
-    words.value = [...rawWords.value].sort(() => Math.random() - 0.5)
+    words.value = [...rawWords.value].sort(() => Math.random() - 0.5).map(w => ({ ...w, __orig: true }))
     setIndex(0)
   }
 }
@@ -464,7 +516,10 @@ function goNext() {
   const isLast = currentIdx.value >= words.value.length - 1
   // 顺序模式记录已完成的位置；本轮结束清零，下次从头开始
   if (orderMode.value === 'order') {
-    const nextId = isLast ? 0 : currentWord.value.id
+    let nextId
+    if (isLast) nextId = 0
+    else if (currentWord.value.__orig) nextId = currentWord.value.id
+    else nextId = lastWordId.value // 回炉词不改变续学位置
     lastWordId.value = nextId
     saveProgress(nextId)
   }
@@ -479,10 +534,10 @@ function restart() {
   if (orderMode.value === 'order') {
     lastWordId.value = 0
     saveProgress(0)
-    words.value = orderedWords()
+    words.value = orderedWords().map(w => ({ ...w, __orig: true }))
     setIndex(0)
   } else {
-    words.value = [...rawWords.value].sort(() => Math.random() - 0.5)
+    words.value = [...rawWords.value].sort(() => Math.random() - 0.5).map(w => ({ ...w, __orig: true }))
     setIndex(0)
   }
 }
@@ -586,6 +641,17 @@ function exit() {
   font-size: 0.9rem;
   padding: 12px 20px;
   border-left: 4px solid var(--warning);
+}
+
+/* 该词历史错次提示 */
+.wrong-flag {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
 }
 
 /* 出词顺序切换 */

@@ -186,12 +186,17 @@ router.put('/words/:id', requireAuth, requireAdmin, async (c) => {
   const w = await first(c.env.DB, 'SELECT * FROM words WHERE id = ?', [id]);
   if (!w) return c.json({ error: '词汇不存在' }, 404);
 
-  await run(c.env.DB,
-    'UPDATE words SET word=?, english_def=?, chinese_def=?, us_phone=?, uk_phone=? WHERE id=?',
-    [word, englishDef, chineseDef, '', '', id]);
-
-  if (word && String(word).toLowerCase() !== String(w.word).toLowerCase()) {
+  // 只有单词拼写变化时才清空音标并重新抓取；改释义不影响音标
+  const wordChanged = word && String(word).toLowerCase() !== String(w.word).toLowerCase();
+  if (wordChanged) {
+    await run(c.env.DB,
+      'UPDATE words SET word=?, english_def=?, chinese_def=?, us_phone=?, uk_phone=? WHERE id=?',
+      [word, englishDef, chineseDef, '', '', id]);
     fillPhoneticForWord(c.env.DB, execCtx(c), Number(id), word);
+  } else {
+    await run(c.env.DB,
+      'UPDATE words SET word=?, english_def=?, chinese_def=? WHERE id=?',
+      [word, englishDef, chineseDef, id]);
   }
   return c.json({ ok: true });
 });

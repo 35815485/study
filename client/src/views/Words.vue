@@ -14,6 +14,7 @@
       <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
       <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
       <button class="btn btn-primary" @click="startGame('listening')">🎧 听音选词</button>
+      <button class="btn btn-primary" @click="startGame('meaning')">💡 释义选择</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
     </div>
@@ -39,6 +40,7 @@
             <span v-if="phoneOf(w)" class="word-phone">{{ phoneOf(w) }}</span>
             <button class="speak-btn" @click.stop="speak(w.word)" title="朗读">🔊</button>
             <span v-if="w.mastered" class="badge-mastered">已掌握</span>
+            <span v-if="w.wrong_count > 0" class="badge-wrong">答错 {{ w.wrong_count }} 次</span>
             <span v-else-if="w.level > 0" class="level-badge"
               :style="{ background: levelColors[Math.min(w.level, 8)] }">
               L{{ w.level }}
@@ -47,12 +49,33 @@
           <div class="word-def">{{ w.english_def }}</div>
           <div class="word-def cn">{{ w.chinese_def }}</div>
           <div class="word-stats text-light">
-            答对 {{ w.correct_count || 0 }} · 答错 {{ w.wrong_count || 0 }}
+            答对 {{ w.correct_count || 0 }}
             <span v-if="w.next_review"> · 下次复习: {{ formatTime(w.next_review) }}</span>
           </div>
         </div>
         <div class="word-actions" v-if="isAdmin">
+          <button class="btn btn-ghost btn-sm" @click="openEdit(w)">✏️ 编辑</button>
           <button class="btn btn-error btn-sm" @click="deleteWord(w.id)">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 编辑单词弹窗 -->
+    <div class="modal" v-if="showEdit" @click.self="showEdit = false">
+      <div class="modal-content card">
+        <h2>✏️ 编辑单词</h2>
+        <div class="add-form mt-16">
+          <label class="edit-label">单词</label>
+          <input v-model="editForm.word" class="input" placeholder="单词">
+          <label class="edit-label">英文释义</label>
+          <input v-model="editForm.englishDef" class="input" placeholder="英文释义">
+          <label class="edit-label">中文释义</label>
+          <input v-model="editForm.chineseDef" class="input" placeholder="中文释义（可留空）">
+        </div>
+        <p v-if="editHint" class="text-error mt-8">{{ editHint }}</p>
+        <div class="flex gap-8 mt-16">
+          <button class="btn btn-ghost flex-1" @click="showEdit = false">取消</button>
+          <button class="btn btn-primary flex-1" @click="saveEdit">保存</button>
         </div>
       </div>
     </div>
@@ -185,6 +208,34 @@ async function deleteWord(id) {
   await loadData()
 }
 
+// ========== 编辑单个单词 ==========
+const showEdit = ref(false)
+const editHint = ref('')
+const editForm = ref({ id: null, word: '', englishDef: '', chineseDef: '' })
+
+function openEdit(w) {
+  editForm.value = {
+    id: w.id,
+    word: w.word || '',
+    englishDef: w.english_def || '',
+    chineseDef: w.chinese_def || ''
+  }
+  editHint.value = ''
+  showEdit.value = true
+}
+
+async function saveEdit() {
+  const f = editForm.value
+  if (!f.word.trim()) { editHint.value = '单词不能为空'; return }
+  try {
+    await api.updateWord(f.id, f.word.trim(), f.englishDef, f.chineseDef)
+    showEdit.value = false
+    await loadData()
+  } catch (e) {
+    editHint.value = e.message
+  }
+}
+
 async function doImport() {
   try {
     importResult.value = null
@@ -231,6 +282,12 @@ function formatTime(isoStr) {
   background: var(--success); color: white;
   font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 600;
 }
+.badge-wrong {
+  background: #fef2f2; color: #dc2626;
+  border: 1px solid #fecaca;
+  font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+.edit-label { font-size: 0.85rem; color: var(--text-light); font-weight: 600; }
 .word-def { color: var(--text); font-size: 0.95rem; margin: 2px 0; }
 .word-def.cn { color: var(--text-light); }
 .word-stats { font-size: 0.8rem; margin-top: 8px; }
