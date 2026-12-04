@@ -96,15 +96,20 @@
         <div class="card mt-16">
           <label class="block mb-8 font-bold">请输入单词：</label>
           <input v-model="userInput" ref="spellingInput" class="input input-lg"
-            :disabled="answered"
-            @keyup.enter="handleCheckSpelling"
+            :disabled="answered && !needRewrite"
+            @keyup.enter="handleEnter"
             placeholder="输入你听到的单词..."
-            :class="{ 'input-correct': answered && isCorrect, 'input-wrong': answered && !isCorrect }">
-          <div v-if="answered" class="feedback mt-16" :class="isCorrect ? 'correct' : 'wrong'">
-            {{ isCorrect ? '🎉 太棒了！' : `😅 正确答案是: ${currentWord.word}` }}
+            :class="{ 'input-correct': answered && (isCorrect || rewriteOk), 'input-wrong': answered && !isCorrect && !rewriteOk }">
+          <div v-if="answered" class="feedback mt-16" :class="isCorrect || rewriteOk ? 'correct' : 'wrong'">
+            <template v-if="isCorrect">🎉 太棒了！</template>
+            <template v-else-if="!rewriteOk">😅 正确答案是: {{ currentWord.word }}，请照着拼写一遍才能继续</template>
+            <template v-else>✅ 订正正确，可以继续了</template>
           </div>
           <div class="flex gap-8 mt-16">
             <button v-if="!answered" class="btn btn-primary flex-1 btn-lg" @click="handleCheckSpelling">检查</button>
+            <button v-else-if="needRewrite && !rewriteOk" class="btn btn-primary flex-1 btn-lg" disabled>
+              ✍️ 请先拼写正确
+            </button>
             <button v-else class="btn btn-primary flex-1 btn-lg" @click="goNext">下一个 →</button>
           </div>
         </div>
@@ -220,6 +225,7 @@ const isCorrect = ref(false)
 const selectedChoice = ref(-1)
 const choices = ref([])
 const spellingInput = ref(null)
+const needRewrite = ref(false)
 const speechError = ref('')
 const isProcessing = ref(false) // 防重入锁
 
@@ -347,6 +353,7 @@ function prepareQuestion() {
   selectedChoice.value = -1
   isProcessing.value = false
   speechError.value = ''
+  needRewrite.value = false
 
   // 选择类模式：先生成选项
   if (mode === 'choice' || mode === 'meaning') {
@@ -417,8 +424,28 @@ function handleCheckSpelling() {
   answered.value = true
   isCorrect.value = isRight
   if (isRight) correctCount.value++
-  else { wrongCount.value++; markWrong() }
+  else {
+    wrongCount.value++
+    markWrong()
+    // 答错后必须照着正确答案重新拼写一遍才能进入下一题
+    needRewrite.value = true
+    userInput.value = ''
+    nextTick(() => spellingInput.value?.focus())
+  }
   api.submitReview(currentWord.value.id, isRight).catch(e => console.warn(e))
+}
+
+// 订正校验：输入与正确答案一致才算通过（只控制能否继续，不改变已记录的对错）
+const rewriteOk = computed(() => {
+  if (!needRewrite.value) return false
+  const target = String((currentWord.value && currentWord.value.word) || '').trim().toLowerCase()
+  return target !== '' && userInput.value.trim().toLowerCase() === target
+})
+
+function handleEnter() {
+  if (!answered.value) { handleCheckSpelling(); return }
+  if (needRewrite.value && !rewriteOk.value) return
+  goNext()
 }
 
 function handleChoose(i) {
