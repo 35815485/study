@@ -13,8 +13,15 @@
 
     <span v-if="hint" class="rec-hint">{{ hint }}</span>
 
-    <!-- 隐藏的音频元素：比 new Audio() 在部分环境下更可靠 -->
-    <audio ref="audioEl" :src="audioUrl" preload="metadata" class="rec-audio" @error="onAudioError"></audio>
+    <!-- 隐藏的音频元素：必须等有录音地址才渲染，否则 src="" 会把页面当音频加载并报错 -->
+    <audio
+      v-if="audioUrl"
+      ref="audioEl"
+      :src="audioUrl"
+      preload="metadata"
+      class="rec-audio"
+      @error="onAudioError"
+    ></audio>
   </div>
 </template>
 
@@ -108,6 +115,8 @@ function stop() {
 }
 
 function onAudioError() {
+  // 没有录音地址时的报错是误报，直接忽略
+  if (!audioUrl.value) return
   hint.value = '录音回放失败，请重试'
 }
 
