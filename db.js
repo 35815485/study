@@ -127,9 +127,53 @@ async function initDatabase() {
   if (!hasColumn('groups', 'category')) {
     _db.run("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'");
   }
+  if (!hasColumn('groups', 'stage')) {
+    _db.run("ALTER TABLE groups ADD COLUMN stage TEXT DEFAULT 'igcse'");
+  }
 
   // 原「英文(english)」学科并入「IGCSE 英语(igcse)」
   _db.run("UPDATE groups SET subject = 'igcse' WHERE subject = 'english'");
+
+  // ===== 阶段 / 学科配置表（后台可增删改） =====
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS stages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      key TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      icon TEXT DEFAULT '🎓',
+      sort INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS subjects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      stage_key TEXT NOT NULL,
+      key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      icon TEXT DEFAULT '📘',
+      sort INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(stage_key, key)
+    )
+  `);
+
+  // seed 一次（用 stages 表是否为空判断）
+  const stageCount = _db.exec('SELECT COUNT(*) AS c FROM stages');
+  const n = stageCount.length ? Number(stageCount[0].values[0][0]) : 0;
+  if (n === 0) {
+    _db.run(`INSERT OR IGNORE INTO stages (key, name, icon, sort) VALUES
+      ('igcse','IGCSE','🎓',1), ('as','A-Level AS','📗',2), ('a2','A-Level A2','📘',3)`);
+    _db.run(`INSERT OR IGNORE INTO subjects (stage_key, key, name, icon, sort) VALUES
+      ('igcse','english','英语','📖',1), ('igcse','math','数学','📐',2),
+      ('igcse','physics','物理','⚛️',3), ('igcse','chemistry','化学','🧪',4),
+      ('igcse','biology','生物','🧬',5), ('igcse','geography','地理','🌏',6),
+      ('igcse','social','社会','🏛️',7),
+      ('as','math','数学','📐',1), ('as','physics','物理','⚛️',2),
+      ('as','chemistry','化学','🧪',3), ('as','biology','生物','🧬',4),
+      ('a2','further-math','进阶数学','🧮',1), ('a2','further-physics','进阶物理','🔬',2),
+      ('a2','further-chemistry','进阶化学','⚗️',3)`);
+  }
 
   if (!hasColumn('users', 'role')) {
     _db.run("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");

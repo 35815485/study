@@ -58,15 +58,23 @@
       </div>
     </div>
 
-    <!-- 学科入口 -->
+    <!-- 学科入口：按阶段分区竖排 -->
     <h2 class="mt-32">📚 选择学科</h2>
-    <div class="subject-grid mt-16">
-      <router-link v-for="s in subjects" :key="s.key" :to="`/s/${s.key}/vocab`"
-        class="subject-card card">
-        <div class="subject-icon">{{ s.icon }}</div>
-        <div class="subject-name">{{ s.name }}</div>
-        <div class="subject-meta">{{ countOf(s.key) }} 个分组</div>
-      </router-link>
+    <div v-for="st in stages" :key="st.key" class="stage-section mt-24">
+      <div class="stage-title">
+        <span class="stage-icon">{{ st.icon }}</span>
+        <span>{{ st.name }}</span>
+        <span class="stage-count">{{ subjectsOf(st.key).length }} 个学科</span>
+      </div>
+      <div class="subject-grid mt-16">
+        <router-link v-for="s in subjectsOf(st.key)" :key="s.key"
+          :to="`/s/${st.key}/${s.key}/vocab`" class="subject-card card">
+          <div class="subject-icon">{{ s.icon }}</div>
+          <div class="subject-name">{{ s.name }}</div>
+          <div class="subject-meta">{{ countOf(st.key, s.key) }} 个分组</div>
+        </router-link>
+        <div v-if="subjectsOf(st.key).length === 0" class="empty-tip">暂无学科</div>
+      </div>
     </div>
   </div>
 </template>
@@ -74,21 +82,17 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '../api.js'
-import { SUBJECTS } from '../subjects.js'
+import { loadStagesSubjects, getStages, subjectsOf } from '../subjects.js'
 
 const username = localStorage.getItem('username') || '同学'
 const stats = ref({})
 const groups = ref([])
 const dueCount = ref(0)
 const mistakeCount = ref(0)
-const subjects = SUBJECTS
+const stages = ref([])
 
-function countOf(subject) {
-  const norm = s => {
-    const key = s || 'igcse'
-    return key === 'english' ? 'igcse' : key
-  }
-  return groups.value.filter(g => norm(g.subject) === subject).length
+function countOf(stage, subject) {
+  return groups.value.filter(g => g.stage === stage && g.subject === subject).length
 }
 
 onMounted(async () => {
@@ -105,6 +109,8 @@ onMounted(async () => {
   } catch (e) {
     console.error(e)
   }
+  await loadStagesSubjects()
+  stages.value = getStages()
 })
 </script>
 
@@ -130,6 +136,11 @@ onMounted(async () => {
 .stat-card.info .stat-value { color: var(--primary); }
 
 .subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.stage-section { border-top: 1px solid var(--border, #eee); padding-top: 20px; }
+.stage-title { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.stage-icon { font-size: 1.3rem; }
+.stage-count { font-size: 0.8rem; color: var(--text-light); font-weight: 400; margin-left: auto; }
+.empty-tip { color: var(--text-light); padding: 16px; font-size: 0.9rem; }
 .subject-card {
   cursor: pointer;
   text-decoration: none;

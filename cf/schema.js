@@ -73,6 +73,24 @@ const STATEMENTS = [
     UNIQUE(user_id, group_id, mode)
   )`,
   'CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)',
+  `CREATE TABLE IF NOT EXISTS stages (
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    key    TEXT UNIQUE NOT NULL,
+    name   TEXT NOT NULL,
+    icon   TEXT DEFAULT '🎓',
+    sort   INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS subjects (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    stage_key TEXT NOT NULL,
+    key       TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    icon      TEXT DEFAULT '📘',
+    sort      INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(stage_key, key)
+  )`,
   'CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word))',
   'CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id)',
@@ -82,7 +100,7 @@ const STATEMENTS = [
 let ready = false;
 let pending = null;
 
-// 老库平滑迁移：补齐 groups 新增的学科/分类列
+// 老库平滑迁移：补齐 groups 新增的学科/分类/阶段列
 async function ensureGroupColumns(db) {
   const res = await db.prepare('PRAGMA table_info(groups)').all();
   const cols = (res.results || []).map(r => r.name);
@@ -92,6 +110,9 @@ async function ensureGroupColumns(db) {
   }
   if (!cols.includes('category')) {
     stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'"));
+  }
+  if (!cols.includes('stage')) {
+    stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN stage TEXT DEFAULT 'igcse'"));
   }
   if (stmts.length) await db.batch(stmts);
 }
@@ -108,12 +129,58 @@ async function migrateEnglishToIgcse(db) {
     "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('subject_english_to_igcse', '1')").run();
 }
 
+// ===== 阶段/学科初始数据（只 seed 一次）=====
+const STAGES_SEED = [
+  { key: 'igcse', name: 'IGCSE', icon: '🎓', sort: 1 },
+  { key: 'as', name: 'A-Level AS', icon: '📗', sort: 2 },
+  { key: 'a2', name: 'A-Level A2', icon: '📘', sort: 3 }
+];
+const SUBJECTS_SEED = {
+  igcse: [
+    ['english', '英语', '📖', 1], ['math', '数学', '📐', 2], ['physics', '物理', '⚛️', 3],
+    ['chemistry', '化学', '🧪', 4], ['biology', '生物', '🧬', 5],
+    ['geography', '地理', '🌏', 6], ['social', '社会', '🏛️', 7]
+  ],
+  as: [
+    ['math', '数学', '📐', 1], ['physics', '物理', '⚛️', 2],
+    ['chemistry', '化学', '🧪', 3], ['biology', '生物', '🧬', 4]
+  ],
+  a2: [
+    ['further-math', '进阶数学', '🧮', 1], ['further-physics', '进阶物理', '🔬', 2],
+    ['further-chemistry', '进阶化学', '⚗️', 3]
+  ]
+};
+
+async function seedStagesSubjects(db) {
+  const done = await db.prepare(
+    "SELECT value FROM app_meta WHERE key = 'stages_subjects_seeded'").first();
+  if (done) return;
+
+  const stmts = [];
+  for (const s of STAGES_SEED) {
+    stmts.push(db.prepare(
+      'INSERT OR IGNORE INTO stages (key, name, icon, sort) VALUES (?, ?, ?, ?)'
+    ).bind(s.key, s.name, s.icon, s.sort));
+  }
+  for (const [stageKey, list] of Object.entries(SUBJECTS_SEED)) {
+    for (const [key, name, icon, sort] of list) {
+      stmts.push(db.prepare(
+        'INSERT OR IGNORE INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)'
+      ).bind(stageKey, key, name, icon, sort));
+    }
+  }
+  if (stmts.length) await db.batch(stmts);
+  await db.prepare(
+    "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('stages_subjects_seeded', '1')").run();
+}
+
 export async function ensureSchema(db) {
   if (ready) return;
   if (pending) return pending;
   pending = db.batch(STATEMENTS.map(sql => db.prepare(sql)))
     .then(() => ensureGroupColumns(db))
     .then(() => migrateEnglishToIgcse(db))
+    .then(() => seedStagesSubjects(db))
     .then(() => { ready = true; })
     .finally(() => { pending = null; });
   return pending;

@@ -285,12 +285,93 @@ app.post('/api/users/:id/role', auth, requireAdmin, (req, res) => {
   res.json({ ok: true, id: targetId, role });
 });
 
+// ============== 阶段 / 学科（后台配置，登录可读，管理员增删改） ==============
+
+app.get('/api/stages', auth, (req, res) => {
+  res.json(query('SELECT * FROM stages ORDER BY sort ASC, id ASC'));
+});
+
+app.post('/api/stages', auth, requireAdmin, (req, res) => {
+  const key = String(req.body.key || '').trim();
+  const name = String(req.body.name || '').trim();
+  if (!key || !name) return res.status(400).json({ error: '阶段 key 和名称不能为空' });
+  if (!/^[a-z0-9-]+$/.test(key)) return res.status(400).json({ error: 'key 只能用小写字母、数字和连字符' });
+  if (queryOne('SELECT id FROM stages WHERE key = ?', [key]))
+    return res.status(400).json({ error: '阶段 key 已存在' });
+  const id = runInsert('INSERT INTO stages (key, name, icon, sort) VALUES (?, ?, ?, ?)',
+    [key, name, req.body.icon || '🎓', Number(req.body.sort) || 0]);
+  res.json({ id, key, name });
+});
+
+app.put('/api/stages/:id', auth, requireAdmin, (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: '名称不能为空' });
+  const cnt = runCheck(
+    'UPDATE stages SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort) WHERE id = ?',
+    [name, req.body.icon || null, req.body.sort != null ? Number(req.body.sort) : null, req.params.id]);
+  if (cnt === 0) return res.status(404).json({ error: '阶段不存在' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/stages/:id', auth, requireAdmin, (req, res) => {
+  const stage = queryOne('SELECT * FROM stages WHERE id = ?', [req.params.id]);
+  if (!stage) return res.status(404).json({ error: '阶段不存在' });
+  const c = queryOne('SELECT COUNT(*) AS c FROM subjects WHERE stage_key = ?', [stage.key]);
+  if (c && Number(c.c) > 0) return res.status(400).json({ error: `该阶段下还有 ${c.c} 个学科，请先清空` });
+  run('DELETE FROM stages WHERE id = ?', [req.params.id]);
+  res.json({ ok: true });
+});
+
+app.get('/api/subjects', auth, (req, res) => {
+  const where = [];
+  const params = [];
+  if (req.query.stage) { where.push('stage_key = ?'); params.push(req.query.stage); }
+  res.json(query(
+    `SELECT * FROM subjects ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY stage_key, sort ASC, id ASC`,
+    params));
+});
+
+app.post('/api/subjects', auth, requireAdmin, (req, res) => {
+  const stageKey = String(req.body.stage_key || '').trim();
+  const key = String(req.body.key || '').trim();
+  const name = String(req.body.name || '').trim();
+  if (!stageKey || !key || !name) return res.status(400).json({ error: '阶段、学科 key 和名称不能为空' });
+  if (!/^[a-z0-9-]+$/.test(key)) return res.status(400).json({ error: 'key 只能用小写字母、数字和连字符' });
+  if (!queryOne('SELECT id FROM stages WHERE key = ?', [stageKey]))
+    return res.status(400).json({ error: '阶段不存在' });
+  if (queryOne('SELECT id FROM subjects WHERE stage_key = ? AND key = ?', [stageKey, key]))
+    return res.status(400).json({ error: '该阶段下已存在此学科 key' });
+  const id = runInsert('INSERT INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)',
+    [stageKey, key, name, req.body.icon || '📘', Number(req.body.sort) || 0]);
+  res.json({ id, stage_key: stageKey, key, name });
+});
+
+app.put('/api/subjects/:id', auth, requireAdmin, (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: '名称不能为空' });
+  const cnt = runCheck(
+    'UPDATE subjects SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort) WHERE id = ?',
+    [name, req.body.icon || null, req.body.sort != null ? Number(req.body.sort) : null, req.params.id]);
+  if (cnt === 0) return res.status(404).json({ error: '学科不存在' });
+  res.json({ ok: true });
+});
+
+app.delete('/api/subjects/:id', auth, requireAdmin, (req, res) => {
+  const s = queryOne('SELECT * FROM subjects WHERE id = ?', [req.params.id]);
+  if (!s) return res.status(404).json({ error: '学科不存在' });
+  const c = queryOne('SELECT COUNT(*) AS c FROM groups WHERE stage = ? AND subject = ?', [s.stage_key, s.key]);
+  if (c && Number(c.c) > 0) return res.status(400).json({ error: `该学科下还有 ${c.c} 个分组，请先清空` });
+  run('DELETE FROM subjects WHERE id = ?', [req.params.id]);
+  res.json({ ok: true });
+});
+
 // ============== 词汇组管理 ==============
 
 // 词库共享：所有登录用户看到同一份分组
 app.get('/api/groups', auth, (req, res) => {
   const where = [];
   const params = [];
+  if (req.query.stage) { where.push('g.stage = ?'); params.push(req.query.stage); }
   if (req.query.subject) { where.push('g.subject = ?'); params.push(req.query.subject); }
   if (req.query.category) { where.push('g.category = ?'); params.push(req.query.category); }
 
@@ -307,13 +388,14 @@ app.get('/api/groups', auth, (req, res) => {
 
 app.post('/api/groups', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
-  const subject = req.body.subject || 'igcse';
+  const stage = req.body.stage || 'igcse';
+  const subject = req.body.subject || 'english';
   const category = req.body.category || 'vocab';
   if (!name) return res.status(400).json({ error: '分组名称不能为空' });
   const id = runInsert(
-    'INSERT INTO groups (user_id, name, description, subject, category) VALUES (?, ?, ?, ?, ?)',
-    [req.userId, name, description || '', subject, category]);
-  res.json({ id, name, description, subject, category });
+    'INSERT INTO groups (user_id, name, description, stage, subject, category) VALUES (?, ?, ?, ?, ?, ?)',
+    [req.userId, name, description || '', stage, subject, category]);
+  res.json({ id, name, description, stage, subject, category });
 });
 
 app.delete('/api/groups/:id', auth, requireAdmin, (req, res) => {
@@ -324,13 +406,15 @@ app.delete('/api/groups/:id', auth, requireAdmin, (req, res) => {
 
 app.put('/api/groups/:id', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
+  const stage = req.body.stage;
   const subject = req.body.subject;
   const category = req.body.category;
-  const cnt = subject || category
+  const cnt = stage || subject || category
     ? runCheck(`
         UPDATE groups SET name = ?, description = ?,
-          subject = COALESCE(?, subject), category = COALESCE(?, category)
-        WHERE id = ?`, [name, description || '', subject || null, category || null, req.params.id])
+          stage = COALESCE(?, stage), subject = COALESCE(?, subject), category = COALESCE(?, category)
+        WHERE id = ?`,
+        [name, description || '', stage || null, subject || null, category || null, req.params.id])
     : runCheck('UPDATE groups SET name = ?, description = ? WHERE id = ?',
       [name, description || '', req.params.id]);
   if (cnt === 0) return res.status(404).json({ error: '分组不存在' });
@@ -660,18 +744,19 @@ const IO_VERSION = 3;
 const MAX_GROUPS = 200;
 const MAX_WORDS = 20000;
 
-// 学科归一化：原「英文(english)」统一并入「IGCSE 英语(igcse)」
-function normalizeSubject(v) {
-  const s = String(v == null ? '' : v).trim() || 'igcse';
-  return s === 'english' ? 'igcse' : s;
+// 阶段/学科归一化：旧数据无 stage 默认 igcse；英文(english)并入 IGCSE 英语
+function normalizeStageSubject(g) {
+  const subject = String((g && g.subject) || 'igcse').trim() || 'igcse';
+  const stage = String((g && g.stage) || '').trim() || 'igcse';
+  return { stage, subject };
 }
 
-// 分组唯一键：学科 + 分类 + 名称（名称忽略大小写）
+// 分组唯一键：阶段 + 学科 + 分类 + 名称（名称忽略大小写）
 function groupKey(g) {
-  const subject = normalizeSubject(g && g.subject);
+  const { stage, subject } = normalizeStageSubject(g);
   const category = (g && g.category) || 'vocab';
   const name = String((g && g.name) || '').trim().toLowerCase();
-  return `${subject}|${category}|${name}`;
+  return `${stage}|${subject}|${category}|${name}`;
 }
 
 // 兼容旧客户端：没有 data 包装时，body 本身就是备份内容，且按替换模式处理
@@ -710,7 +795,9 @@ function buildExport(userId, scope, groupId) {
     scope,
     exported_at: new Date().toISOString(),
     exported_by: user ? user.username : '',
-    groups: groups.map(g => ({ ...g, subject: normalizeSubject(g.subject) })),
+    groups: groups.map(g => ({ ...g, ...normalizeStageSubject(g) })),
+    stages: scope === 'group' ? [] : query('SELECT * FROM stages ORDER BY sort, id'),
+    subjects: scope === 'group' ? [] : query('SELECT * FROM subjects ORDER BY stage_key, sort, id'),
     words,
     learning_records: records
       .filter(r => wordIds.has(Number(r.word_id)))
@@ -762,7 +849,7 @@ app.get('/api/export/progress', auth, (req, res) => {
   try {
     const user = queryOne('SELECT username FROM users WHERE id = ?', [req.userId]);
     const records = query(`
-      SELECT g.subject, g.category, g.name AS group_name, w.word,
+      SELECT g.stage, g.subject, g.category, g.name AS group_name, w.word,
              lr.level, lr.correct_count, lr.wrong_count, lr.last_reviewed,
              lr.next_review, lr.mastered, lr.mistake_streak
       FROM learning_records lr
@@ -773,7 +860,7 @@ app.get('/api/export/progress', auth, (req, res) => {
     `, [req.userId]);
 
     const study = query(`
-      SELECT g.subject, g.category, g.name AS group_name,
+      SELECT g.stage, g.subject, g.category, g.name AS group_name,
              sp.order_mode, w.word AS last_word
       FROM study_progress sp
       JOIN groups g ON g.id = sp.group_id
@@ -782,7 +869,7 @@ app.get('/api/export/progress', auth, (req, res) => {
     `, [req.userId]);
 
     const modes = query(`
-      SELECT g.subject, g.category, g.name AS group_name, ump.mode, ump.start_page
+      SELECT g.stage, g.subject, g.category, g.name AS group_name, ump.mode, ump.start_page
       FROM user_mode_progress ump
       JOIN groups g ON g.id = ump.group_id
       WHERE ump.user_id = ?
@@ -794,7 +881,7 @@ app.get('/api/export/progress', auth, (req, res) => {
       exported_at: new Date().toISOString(),
       exported_by: user ? user.username : '',
       records: records.map(r => ({
-        subject: normalizeSubject(r.subject),
+        ...normalizeStageSubject(r),
         category: r.category || 'vocab',
         group: r.group_name,
         word: r.word,
@@ -807,14 +894,14 @@ app.get('/api/export/progress', auth, (req, res) => {
         mistake_streak: Number(r.mistake_streak) || 0
       })),
       study_progress: study.map(r => ({
-        subject: normalizeSubject(r.subject),
+        ...normalizeStageSubject(r),
         category: r.category || 'vocab',
         group: r.group_name,
         order_mode: r.order_mode === 'order' ? 'order' : 'random',
         last_word: r.last_word || ''
       })),
       user_mode_progress: modes.map(r => ({
-        subject: normalizeSubject(r.subject),
+        ...normalizeStageSubject(r),
         category: r.category || 'vocab',
         group: r.group_name,
         mode: r.mode,
@@ -844,7 +931,7 @@ function analyzeImport(data, mode) {
     groupsNew = groupsIn.length;
     wordsNew = wordsIn.length;
   } else if (mode === 'replace' && scope === 'group') {
-    const byKey = new Map(query('SELECT id, name, subject, category FROM groups')
+    const byKey = new Map(query('SELECT id, name, stage, subject, category FROM groups')
       .map(g => [groupKey(g), g]));
     const src = groupsIn[0];
     const target = src ? byKey.get(groupKey(src)) : null;
@@ -858,7 +945,7 @@ function analyzeImport(data, mode) {
     }
     wordsNew = wordsIn.length;
   } else {
-    const byKey = new Map(query('SELECT id, name, subject, category FROM groups')
+    const byKey = new Map(query('SELECT id, name, stage, subject, category FROM groups')
       .map(g => [groupKey(g), g]));
     const targetOfSrc = new Map();
     for (const g of groupsIn) {
@@ -930,6 +1017,22 @@ function runImport(userId, data, mode) {
   const wordsIn = data.words || [];
   if (!groupsIn.length) throw new Error('文件中没有分组');
 
+  // 全库导入：先补齐阶段/学科配置（不覆盖已改名）
+  if (scope === 'full') {
+    for (const s of data.stages || []) {
+      if (!s || !s.key || !s.name) continue;
+      db.run(`INSERT INTO stages (key, name, icon, sort) VALUES (?, ?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET icon = COALESCE(NULLIF(excluded.icon, ''), stages.icon)`,
+        [s.key, s.name, s.icon || '🎓', Number(s.sort) || 0]);
+    }
+    for (const s of data.subjects || []) {
+      if (!s || !s.stage_key || !s.key || !s.name) continue;
+      db.run(`INSERT INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(stage_key, key) DO UPDATE SET icon = COALESCE(NULLIF(excluded.icon, ''), subjects.icon)`,
+        [s.stage_key, s.key, s.name, s.icon || '📘', Number(s.sort) || 0]);
+    }
+  }
+
   const stats = {
     ok: true, scope, mode,
     groups_created: 0, groups_matched: 0,
@@ -948,8 +1051,9 @@ function runImport(userId, data, mode) {
     db.run('DELETE FROM groups');
 
     for (const g of groupsIn) {
-      db.run('INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [Number(g.id), userId, g.name, g.description || '', normalizeSubject(g.subject),
+      const ns = normalizeStageSubject(g);
+      db.run('INSERT INTO groups (id, user_id, name, description, stage, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [Number(g.id), userId, g.name, g.description || '', ns.stage, ns.subject,
           g.category || 'vocab', g.created_at || now()]);
       groupMap.set(Number(g.id), Number(g.id));
     }
@@ -984,8 +1088,9 @@ function runImport(userId, data, mode) {
         groupMap.set(Number(g.id), Number(hit.id));
         stats.groups_matched++;
       } else {
-        db.run('INSERT INTO groups (user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [userId, g.name, g.description || '', normalizeSubject(g.subject), g.category || 'vocab', now()]);
+        const ns = normalizeStageSubject(g);
+        db.run('INSERT INTO groups (user_id, name, description, stage, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [userId, g.name, g.description || '', ns.stage, ns.subject, g.category || 'vocab', now()]);
         groupMap.set(Number(g.id), lastId());
         stats.groups_created++;
       }
@@ -1109,9 +1214,11 @@ app.post('/api/import', auth, requireAdmin, (req, res) => {
   }
 });
 
-// 只恢复学习进度：用「学科+分类+分组名+小写单词」定位，不依赖 id
-function progressKey(subject, category, group, word) {
-  return `${normalizeSubject(subject)}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
+// 只恢复学习进度：用「阶段+学科+分类+分组名+小写单词」定位，不依赖 id
+function progressKey(stage, subject, category, group, word) {
+  const s = String(subject || 'igcse').trim() || 'igcse';
+  const st = String(stage || 'igcse').trim() || 'igcse';
+  return `${st}|${s}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
 }
 
 app.post('/api/import/progress', auth, (req, res) => {
@@ -1127,15 +1234,15 @@ app.post('/api/import/progress', auth, (req, res) => {
     const index = new Map();
     query(`
       SELECT w.id AS word_id, LOWER(w.word) AS word,
-             g.name AS group_name, g.subject, g.category, g.id AS group_id
+             g.name AS group_name, g.stage, g.subject, g.category, g.id AS group_id
       FROM words w JOIN groups g ON g.id = w.group_id
     `).forEach(w => {
-      index.set(progressKey(w.subject, w.category, w.group_name, w.word),
+      index.set(progressKey(w.stage, w.subject, w.category, w.group_name, w.word),
         { wordId: Number(w.word_id), groupId: Number(w.group_id) });
     });
 
     for (const r of data.records || []) {
-      const hit = index.get(progressKey(r.subject, r.category, r.group, r.word));
+      const hit = index.get(progressKey(r.stage, r.subject, r.category, r.group, r.word));
       if (!hit) { stats.unmatched++; continue; }
       const old = queryOne('SELECT id FROM learning_records WHERE user_id = ? AND word_id = ?', [req.userId, hit.wordId]);
       const params = [
@@ -1157,11 +1264,11 @@ app.post('/api/import/progress', auth, (req, res) => {
     }
 
     for (const p of data.study_progress || []) {
-      const hit = index.get(progressKey(p.subject, p.category, p.group, p.last_word));
+      const hit = index.get(progressKey(p.stage, p.subject, p.category, p.group, p.last_word));
       const groupRow = hit
         ? { id: hit.groupId }
-        : queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-          [normalizeSubject(p.subject), p.category || 'vocab', String(p.group || '').toLowerCase()]);
+        : queryOne('SELECT id FROM groups WHERE stage = ? AND subject = ? AND category = ? AND LOWER(name) = ?',
+          [String(p.stage || 'igcse'), String(p.subject || 'igcse'), p.category || 'vocab', String(p.group || '').toLowerCase()]);
       if (!groupRow) continue;
       const old = queryOne('SELECT id FROM study_progress WHERE user_id = ? AND group_id = ?',
         [req.userId, groupRow.id]);
@@ -1176,8 +1283,8 @@ app.post('/api/import/progress', auth, (req, res) => {
     }
 
     for (const m of data.user_mode_progress || []) {
-      const groupRow = queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-        [normalizeSubject(m.subject), m.category || 'vocab', String(m.group || '').toLowerCase()]);
+      const groupRow = queryOne('SELECT id FROM groups WHERE stage = ? AND subject = ? AND category = ? AND LOWER(name) = ?',
+        [String(m.stage || 'igcse'), String(m.subject || 'igcse'), m.category || 'vocab', String(m.group || '').toLowerCase()]);
       if (!groupRow || !m.mode) continue;
       const page = Math.max(1, Number(m.start_page) || 1);
       const old = queryOne('SELECT id FROM user_mode_progress WHERE user_id = ? AND group_id = ? AND mode = ?',

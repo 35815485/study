@@ -11,10 +11,12 @@ const router = new Hono();
 
 // 词库共享：所有登录用户看到同一份分组
 router.get('/groups', requireAuth, async (c) => {
+  const stage = c.req.query('stage');
   const subject = c.req.query('subject');
   const category = c.req.query('category');
   const where = [];
   const params = [];
+  if (stage) { where.push('g.stage = ?'); params.push(stage); }
   if (subject) { where.push('g.subject = ?'); params.push(subject); }
   if (category) { where.push('g.category = ?'); params.push(category); }
 
@@ -33,14 +35,15 @@ router.post('/groups', requireAuth, requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = body && body.name;
   const description = body && body.description;
-  const subject = (body && body.subject) || 'igcse';
+  const stage = (body && body.stage) || 'igcse';
+  const subject = (body && body.subject) || 'english';
   const category = (body && body.category) || 'vocab';
   if (!name) return c.json({ error: '分组名称不能为空' }, 400);
 
   const id = await insert(c.env.DB,
-    'INSERT INTO groups (user_id, name, description, subject, category) VALUES (?, ?, ?, ?, ?)',
-    [c.get('userId'), name, description || '', subject, category]);
-  return c.json({ id, name, description, subject, category });
+    'INSERT INTO groups (user_id, name, description, stage, subject, category) VALUES (?, ?, ?, ?, ?, ?)',
+    [c.get('userId'), name, description || '', stage, subject, category]);
+  return c.json({ id, name, description, stage, subject, category });
 });
 
 router.delete('/groups/:id', requireAuth, requireAdmin, async (c) => {
@@ -53,13 +56,14 @@ router.put('/groups/:id', requireAuth, requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = body && body.name;
   const description = body && body.description;
+  const stage = body && body.stage;
   const subject = body && body.subject;
   const category = body && body.category;
 
-  const meta = subject || category
+  const meta = stage || subject || category
     ? await run(c.env.DB,
-      'UPDATE groups SET name = ?, description = ?, subject = COALESCE(?, subject), category = COALESCE(?, category) WHERE id = ?',
-      [name, description || '', subject || null, category || null, c.req.param('id')])
+      'UPDATE groups SET name = ?, description = ?, stage = COALESCE(?, stage), subject = COALESCE(?, subject), category = COALESCE(?, category) WHERE id = ?',
+      [name, description || '', stage || null, subject || null, category || null, c.req.param('id')])
     : await run(c.env.DB,
       'UPDATE groups SET name = ?, description = ? WHERE id = ?',
       [name, description || '', c.req.param('id')]);

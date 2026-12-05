@@ -11,18 +11,19 @@ const VERSION = 3;
 const MAX_GROUPS = 200;
 const MAX_WORDS = 20000;
 
-// 学科归一化：原「英文(english)」统一并入「IGCSE 英语(igcse)」
-function normalizeSubject(v) {
-  const s = String(v == null ? '' : v).trim() || 'igcse';
-  return s === 'english' ? 'igcse' : s;
+// 阶段/学科归一化：旧数据无 stage 默认为 igcse；英文(english)并入 IGCSE 英语
+function normalizeStageSubject(g) {
+  const subject = String((g && g.subject) || 'igcse').trim() || 'igcse';
+  const stage = String((g && g.stage) || '').trim() || 'igcse';
+  return { stage, subject };
 }
 
-// 分组唯一键：学科 + 分类 + 名称（名称忽略大小写）
+// 分组唯一键：阶段 + 学科 + 分类 + 名称（名称忽略大小写）
 function groupKey(g) {
-  const subject = normalizeSubject(g && g.subject);
+  const { stage, subject } = normalizeStageSubject(g);
   const category = (g && g.category) || 'vocab';
   const name = String((g && g.name) || '').trim().toLowerCase();
-  return `${subject}|${category}|${name}`;
+  return `${stage}|${subject}|${category}|${name}`;
 }
 
 function nowIso() {
@@ -67,12 +68,18 @@ async function buildExport(db, userId, scope, groupId) {
   const cfg = await all(db, 'SELECT * FROM mode_config');
   const ump = await all(db, 'SELECT * FROM user_mode_progress WHERE user_id = ?', [userId]);
 
+  // 阶段/学科配置（全库备份时带上，便于换设备/恢复）
+  const stages = scope === 'group' ? [] : await all(db, 'SELECT * FROM stages ORDER BY sort, id');
+  const subjects = scope === 'group' ? [] : await all(db, 'SELECT * FROM subjects ORDER BY stage_key, sort, id');
+
   return {
     version: VERSION,
     scope,
     exported_at: nowIso(),
     exported_by: user ? user.username : '',
-    groups: groups.map(g => ({ ...g, subject: normalizeSubject(g.subject) })),
+    groups: groups.map(g => ({ ...g, stage: normalizeStageSubject(g).stage, subject: normalizeStageSubject(g).subject })),
+    stages,
+    subjects,
     words,
     learning_records: records
       .filter(r => wordIds.has(Number(r.word_id)))
@@ -136,7 +143,7 @@ router.get('/export/progress', requireAuth, async (c) => {
     const user = await first(db, 'SELECT username FROM users WHERE id = ?', [userId]);
 
     const records = await all(db, `
-      SELECT g.subject, g.category, g.name AS group_name, w.word,
+      SELECT g.stage, g.subject, g.category, g.name AS group_name, w.word,
              lr.level, lr.correct_count, lr.wrong_count, lr.last_reviewed,
              lr.next_review, lr.mastered, lr.mistake_streak
       FROM learning_records lr
@@ -147,7 +154,7 @@ router.get('/export/progress', requireAuth, async (c) => {
     `, [userId]);
 
     const study = await all(db, `
-      SELECT g.subject, g.category, g.name AS group_name,
+      SELECT g.stage, g.subject, g.category, g.name AS group_name,
              sp.order_mode, w.word AS last_word
       FROM study_progress sp
       JOIN groups g ON g.id = sp.group_id
@@ -156,7 +163,7 @@ router.get('/export/progress', requireAuth, async (c) => {
     `, [userId]);
 
     const modes = await all(db, `
-      SELECT g.subject, g.category, g.name AS group_name, ump.mode, ump.start_page
+      SELECT g.stage, g.subject, g.category, g.name AS group_name, ump.mode, ump.start_page
       FROM user_mode_progress ump
       JOIN groups g ON g.id = ump.group_id
       WHERE ump.user_id = ?
@@ -168,7 +175,8 @@ router.get('/export/progress', requireAuth, async (c) => {
       exported_at: nowIso(),
       exported_by: user ? user.username : '',
       records: records.map(r => ({
-        subject: normalizeSubject(r.subject),
+        stage: normalizeStageSubject(r).stage,
+        subject: normalizeStageSubject(r).subject,
         category: r.category || 'vocab',
         group: r.group_name,
         word: r.word,
@@ -181,14 +189,16 @@ router.get('/export/progress', requireAuth, async (c) => {
         mistake_streak: Number(r.mistake_streak) || 0
       })),
       study_progress: study.map(r => ({
-        subject: normalizeSubject(r.subject),
+        stage: normalizeStageSubject(r).stage,
+        subject: normalizeStageSubject(r).subject,
         category: r.category || 'vocab',
         group: r.group_name,
         order_mode: r.order_mode === 'order' ? 'order' : 'random',
         last_word: r.last_word || ''
       })),
       user_mode_progress: modes.map(r => ({
-        subject: normalizeSubject(r.subject),
+        stage: normalizeStageSubject(r).stage,
+        subject: normalizeStageSubject(r).subject,
         category: r.category || 'vocab',
         group: r.group_name,
         mode: r.mode,
@@ -221,7 +231,7 @@ async function analyzeImport(db, data, mode) {
     groupsNew = groupsIn.length;
     wordsNew = wordsIn.length;
   } else if (mode === 'replace' && scope === 'group') {
-    const existing = await all(db, 'SELECT id, name, subject, category FROM groups');
+    const existing = await all(db, 'SELECT id, name, stage, subject, category FROM groups');
     const byKey = new Map(existing.map(g => [groupKey(g), g]));
     const src = groupsIn[0];
     const target = src ? byKey.get(groupKey(src)) : null;
@@ -236,7 +246,7 @@ async function analyzeImport(db, data, mode) {
     wordsNew = wordsIn.length;
   } else {
     // 合并
-    const existing = await all(db, 'SELECT id, name, subject, category FROM groups');
+    const existing = await all(db, 'SELECT id, name, stage, subject, category FROM groups');
     const byKey = new Map(existing.map(g => [groupKey(g), g]));
     const targetOfSrc = new Map();
     for (const g of groupsIn) {
@@ -314,11 +324,38 @@ async function clearOneGroup(db, groupId) {
   await run(db, 'DELETE FROM words WHERE group_id = ?', [groupId]);
 }
 
+// 导入阶段/学科配置：按 key upsert，补齐缺失，不覆盖已改名
+async function importStagesSubjects(db, data) {
+  const stages = Array.isArray(data.stages) ? data.stages : [];
+  const subjects = Array.isArray(data.subjects) ? data.subjects : [];
+  const stmts = [];
+  for (const s of stages) {
+    if (!s || !s.key || !s.name) continue;
+    stmts.push(db.prepare(`
+      INSERT INTO stages (key, name, icon, sort) VALUES (?, ?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET icon = COALESCE(NULLIF(excluded.icon, ''), stages.icon)
+    `).bind(s.key, s.name, s.icon || '🎓', Number(s.sort) || 0));
+  }
+  for (const s of subjects) {
+    if (!s || !s.stage_key || !s.key || !s.name) continue;
+    stmts.push(db.prepare(`
+      INSERT INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(stage_key, key) DO UPDATE SET icon = COALESCE(NULLIF(excluded.icon, ''), subjects.icon)
+    `).bind(s.stage_key, s.key, s.name, s.icon || '📘', Number(s.sort) || 0));
+  }
+  if (stmts.length) await batch(db, stmts);
+}
+
 async function runImport(db, userId, data, mode) {
   const scope = data.scope === 'group' ? 'group' : 'full';
   const groupsIn = data.groups || [];
   const wordsIn = data.words || [];
   if (!groupsIn.length) throw new Error('文件中没有分组');
+
+  // 全库导入：先补齐阶段/学科配置
+  if (scope === 'full') {
+    await importStagesSubjects(db, data);
+  }
 
   const stats = {
     ok: true,
@@ -348,10 +385,13 @@ async function runImport(db, userId, data, mode) {
       db.prepare('DELETE FROM groups')
     ]);
 
-    const stmts = groupsIn.map(g => db.prepare(
-      'INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).bind(Number(g.id), userId, g.name, g.description || '',
-      normalizeSubject(g.subject), g.category || 'vocab', g.created_at || nowIso()));
+    const stmts = groupsIn.map(g => {
+      const ns = normalizeStageSubject(g);
+      return db.prepare(
+        'INSERT INTO groups (id, user_id, name, description, stage, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(Number(g.id), userId, g.name, g.description || '',
+        ns.stage, ns.subject, g.category || 'vocab', g.created_at || nowIso());
+    });
     await batch(db, stmts);
     groupsIn.forEach(g => groupMap.set(Number(g.id), Number(g.id)));
     stats.groups_created = groupsIn.length;
@@ -388,9 +428,10 @@ async function runImport(db, userId, data, mode) {
         groupMap.set(Number(g.id), Number(hit.id));
         stats.groups_matched++;
       } else {
+        const ns = normalizeStageSubject(g);
         const newId = await insert(db,
-          'INSERT INTO groups (user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [userId, g.name, g.description || '', normalizeSubject(g.subject),
+          'INSERT INTO groups (user_id, name, description, stage, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [userId, g.name, g.description || '', ns.stage, ns.subject,
             g.category || 'vocab', nowIso()]);
         groupMap.set(Number(g.id), Number(newId));
         stats.groups_created++;
@@ -529,8 +570,10 @@ router.post('/import', requireAuth, requireAdmin, async (c) => {
 
 // ============== 只恢复学习进度（所有登录用户） ==============
 
-function progressKey(subject, category, group, word) {
-  return `${normalizeSubject(subject)}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
+function progressKey(stage, subject, category, group, word) {
+  const s = String(subject || 'igcse').trim() || 'igcse';
+  const st = String(stage || 'igcse').trim() || 'igcse';
+  return `${st}|${s}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
 }
 
 router.post('/import/progress', requireAuth, async (c) => {
@@ -545,15 +588,15 @@ router.post('/import/progress', requireAuth, async (c) => {
   const stats = { ok: true, matched: 0, unmatched: 0, progress_imported: 0 };
 
   try {
-    // 用「学科 + 分类 + 分组名 + 小写单词」定位真正的词，ID 变了也不影响
+    // 用「阶段 + 学科 + 分类 + 分组名 + 小写单词」定位真正的词，ID 变了也不影响
     const words = await all(db, `
       SELECT w.id AS word_id, LOWER(w.word) AS word,
-             g.name AS group_name, g.subject, g.category, g.id AS group_id
+             g.name AS group_name, g.stage, g.subject, g.category, g.id AS group_id
       FROM words w JOIN groups g ON g.id = w.group_id
     `);
     const index = new Map();
     words.forEach(w => {
-      index.set(progressKey(w.subject, w.category, w.group_name, w.word), {
+      index.set(progressKey(w.stage, w.subject, w.category, w.group_name, w.word), {
         wordId: Number(w.word_id),
         groupId: Number(w.group_id)
       });
@@ -561,7 +604,7 @@ router.post('/import/progress', requireAuth, async (c) => {
 
     const stmts = [];
     for (const r of data.records || []) {
-      const hit = index.get(progressKey(r.subject, r.category, r.group, r.word));
+      const hit = index.get(progressKey(r.stage, r.subject, r.category, r.group, r.word));
       if (!hit) { stats.unmatched++; continue; }
       stmts.push(db.prepare(`
         INSERT INTO learning_records
@@ -583,7 +626,7 @@ router.post('/import/progress', requireAuth, async (c) => {
     if (stmts.length) await batch(db, stmts);
 
     for (const p of data.study_progress || []) {
-      const hit = index.get(progressKey(p.subject, p.category, p.group, p.last_word));
+      const hit = index.get(progressKey(p.stage, p.subject, p.category, p.group, p.last_word));
       const groupRow = hit
         ? { id: hit.groupId }
         : await first(db,

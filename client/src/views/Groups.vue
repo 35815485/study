@@ -126,7 +126,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { isAdmin } from '../session.js'
-import { CATEGORIES, subjectName, categoryName } from '../subjects.js'
+import { CATEGORIES, subjectName, categoryName, stageName, loadStagesSubjects } from '../subjects.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,18 +139,22 @@ const filling = ref(false)
 const fillProgress = ref('')
 
 const categories = CATEGORIES
-const subject = computed(() => route.params.subject || 'igcse')
+const stage = computed(() => route.params.stage || 'igcse')
+const subject = computed(() => route.params.subject || 'english')
 const category = computed(() => route.params.category || 'vocab')
-const subjectLabel = computed(() => subjectName(subject.value))
+const subjectLabel = computed(() => `${stageName(stage.value)} · ${subjectName(stage.value, subject.value)}`)
 const categoryLabel = computed(() => categoryName(category.value))
 const supported = computed(() => ['vocab', 'knowledge'].includes(category.value))
 
 function switchCategory(key) {
-  router.push(`/s/${subject.value}/${key}`)
+  router.push(`/s/${stage.value}/${subject.value}/${key}`)
 }
 
-onMounted(loadGroups)
-watch(() => [route.params.subject, route.params.category], loadGroups)
+onMounted(async () => {
+  await loadStagesSubjects()
+  loadGroups()
+})
+watch(() => [route.params.stage, route.params.subject, route.params.category], loadGroups)
 
 // ========== 导出 / 导入 ==========
 
@@ -258,7 +262,7 @@ async function loadGroups() {
     groups.value = []
     return
   }
-  groups.value = await api.getGroups(subject.value, category.value)
+  groups.value = await api.getGroups(subject.value, category.value, stage.value)
 }
 
 async function fillPhonetics() {
@@ -298,7 +302,7 @@ async function saveGroup() {
     if (editingGroup.value) {
       await api.updateGroup(editingGroup.value.id, form.value.name, form.value.description)
     } else {
-      await api.createGroup(form.value.name, form.value.description, subject.value, category.value)
+      await api.createGroup(form.value.name, form.value.description, stage.value, subject.value, category.value)
     }
     closeModal()
     await loadGroups()

@@ -42,16 +42,30 @@ export const api = {
   getUsers: () => request('GET', '/users'),
   setUserRole: (id, role) => request('POST', `/users/${id}/role`, { role }),
 
+  // 阶段与学科（后台配置，登录可读，管理员增删改）
+  getStages: () => request('GET', '/stages'),
+  createStage: (data) => request('POST', '/stages', data),
+  updateStage: (id, data) => request('PUT', `/stages/${id}`, data),
+  deleteStage: (id) => request('DELETE', `/stages/${id}`),
+  getSubjects: (stage) => {
+    const q = stage ? '?stage=' + encodeURIComponent(stage) : ''
+    return request('GET', '/subjects' + q)
+  },
+  createSubject: (data) => request('POST', '/subjects', data),
+  updateSubject: (id, data) => request('PUT', `/subjects/${id}`, data),
+  deleteSubject: (id) => request('DELETE', `/subjects/${id}`),
+
   // Groups
-  getGroups: (subject, category) => {
+  getGroups: (subject, category, stage) => {
     const qs = new URLSearchParams()
     if (subject) qs.set('subject', subject)
     if (category) qs.set('category', category)
+    if (stage) qs.set('stage', stage)
     const q = qs.toString()
     return request('GET', '/groups' + (q ? '?' + q : ''))
   },
-  createGroup: (name, description, subject, category) =>
-    request('POST', '/groups', { name, description, subject, category }),
+  createGroup: (name, description, stage, subject, category) =>
+    request('POST', '/groups', { name, description, stage, subject, category }),
   deleteGroup: (id) => request('DELETE', `/groups/${id}`),
   updateGroup: (id, name, description) => request('PUT', `/groups/${id}`, { name, description }),
 

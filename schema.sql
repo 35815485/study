@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS groups (
   user_id     INTEGER NOT NULL,
   name        TEXT NOT NULL,
   description TEXT,
+  stage       TEXT DEFAULT 'igcse',
   subject     TEXT DEFAULT 'igcse',
   category    TEXT DEFAULT 'vocab',
   created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -78,6 +79,28 @@ CREATE TABLE IF NOT EXISTS app_meta (
   value TEXT
 );
 
+-- 学习阶段（后台可配置：IGCSE / A-Level AS / A-Level A2）
+CREATE TABLE IF NOT EXISTS stages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  key        TEXT UNIQUE NOT NULL,
+  name       TEXT NOT NULL,
+  icon       TEXT DEFAULT '🎓',
+  sort       INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 学科（挂在阶段下，后台可配置）
+CREATE TABLE IF NOT EXISTS subjects (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  stage_key  TEXT NOT NULL,
+  key        TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  icon       TEXT DEFAULT '📘',
+  sort       INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(stage_key, key)
+);
+
 -- 用户已确认采用的起始页（点「从该页开始」后写入）
 CREATE TABLE IF NOT EXISTS user_mode_progress (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -96,3 +119,16 @@ CREATE INDEX IF NOT EXISTS idx_lr_next_review   ON learning_records(user_id, nex
 
 -- 老库迁移（正常由 cf/schema.js 自动执行，手工建库时可手动跑一次）
 -- UPDATE groups SET subject = 'igcse' WHERE subject = 'english';
+-- ALTER TABLE groups ADD COLUMN stage TEXT DEFAULT 'igcse';
+-- 阶段/学科初始数据（stages/subjects 表为空时执行）
+-- INSERT INTO stages (key,name,icon,sort) VALUES
+--   ('igcse','IGCSE','🎓',1),('as','A-Level AS','📗',2),('a2','A-Level A2','📘',3);
+-- INSERT INTO subjects (stage_key,key,name,icon,sort) VALUES
+--   ('igcse','english','英语','📖',1),('igcse','math','数学','📐',2),
+--   ('igcse','physics','物理','⚛️',3),('igcse','chemistry','化学','🧪',4),
+--   ('igcse','biology','生物','🧬',5),('igcse','geography','地理','🌏',6),
+--   ('igcse','social','社会','🏛️',7),
+--   ('as','math','数学','📐',1),('as','physics','物理','⚛️',2),
+--   ('as','chemistry','化学','🧪',3),('as','biology','生物','🧬',4),
+--   ('a2','further-math','进阶数学','🧮',1),('a2','further-physics','进阶物理','🔬',2),
+--   ('a2','further-chemistry','进阶化学','⚗️',3);

@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { ensureSchema } from '../../cf/schema.js';
 import account from '../../cf/routes/account.js';
 import groups from '../../cf/routes/groups.js';
+import subjects from '../../cf/routes/subjects.js';
 import review from '../../cf/routes/review.js';
 import io from '../../cf/routes/io.js';
 import media from '../../cf/routes/media.js';
@@ -25,6 +26,7 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/api', account);
 app.route('/api', groups);
+app.route('/api', subjects);
 app.route('/api', review);
 app.route('/api', io);
 app.route('/api', media);
