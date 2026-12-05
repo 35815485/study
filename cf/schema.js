@@ -166,9 +166,21 @@ async function migrateEnglishToIgcse(db) {
     "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('subject_english_to_igcse', '1')").run();
 }
 
+// 一次性迁移：IGCSE 阶段图标统一为 📗（与 A-Level AS 一致）
+// 线上已有 stages 数据（igcse=🎓）不会被 seed 覆盖，需单独 UPDATE
+async function migrateIgcseIcon(db) {
+  const done = await db.prepare(
+    "SELECT value FROM app_meta WHERE key = 'igcse_icon_v2'").first();
+  if (done) return;
+
+  await db.prepare("UPDATE stages SET icon = '📗' WHERE key = 'igcse'").run();
+  await db.prepare(
+    "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('igcse_icon_v2', '1')").run();
+}
+
 // ===== 阶段/学科初始数据（只 seed 一次）=====
 const STAGES_SEED = [
-  { key: 'igcse', name: 'IGCSE', icon: '🎓', sort: 1 },
+  { key: 'igcse', name: 'IGCSE', icon: '📗', sort: 1 },
   { key: 'as', name: 'A-Level AS', icon: '📗', sort: 2 },
   { key: 'a2', name: 'A-Level A2', icon: '📘', sort: 3 }
 ];
@@ -218,6 +230,7 @@ export async function ensureSchema(db) {
     .then(() => ensureGroupColumns(db))
     .then(() => migrateEnglishToIgcse(db))
     .then(() => seedStagesSubjects(db))
+    .then(() => migrateIgcseIcon(db))
     .then(() => { ready = true; })
     .finally(() => { pending = null; });
   return pending;

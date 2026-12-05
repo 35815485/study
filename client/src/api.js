@@ -78,6 +78,7 @@ export const api = {
 
   // 题库（阶段 3）
   getQuestions: (groupId) => request('GET', `/groups/${groupId}/questions`),
+  importQuestions: (groupId, text) => request('POST', `/groups/${groupId}/questions/import`, { text }),
   createQuestion: (groupId, data) => request('POST', `/groups/${groupId}/questions`, data),
   updateQuestion: (id, data) => request('PUT', `/questions/${id}`, data),
   deleteQuestion: (id) => request('DELETE', `/questions/${id}`),

@@ -205,7 +205,10 @@ async function initDatabase() {
   const n = stageCount.length ? Number(stageCount[0].values[0][0]) : 0;
   if (n === 0) {
     _db.run(`INSERT OR IGNORE INTO stages (key, name, icon, sort) VALUES
-      ('igcse','IGCSE','🎓',1), ('as','A-Level AS','📗',2), ('a2','A-Level A2','📘',3)`);
+      ('igcse','IGCSE','📗',1), ('as','A-Level AS','📗',2), ('a2','A-Level A2','📘',3)`);
+  } else {
+    // 老库已有 stages 数据（igcse=🎓）不会被上面 INSERT 覆盖，单独 UPDATE 统一为 📗
+    _db.run("UPDATE stages SET icon = '📗' WHERE key = 'igcse'");
     _db.run(`INSERT OR IGNORE INTO subjects (stage_key, key, name, icon, sort) VALUES
       ('igcse','english','英语','📖',1), ('igcse','math','数学','📐',2),
       ('igcse','physics','物理','⚛️',3), ('igcse','chemistry','化学','🧪',4),

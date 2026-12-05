@@ -6,7 +6,10 @@
         <h1>{{ group?.name || '加载中...' }}</h1>
         <p class="text-light">{{ group?.description }}</p>
       </div>
-      <button v-if="isAdmin" class="btn btn-primary btn-sm" @click="openCreate">+ 添加题目</button>
+      <div class="flex gap-8" v-if="isAdmin">
+        <button class="btn btn-ghost btn-sm" @click="showImport = true">📥 批量导入</button>
+        <button class="btn btn-primary btn-sm" @click="openCreate">+ 添加题目</button>
+      </div>
     </div>
 
     <!-- 学生作答模式：逐题作答，立即判分看解析 -->
@@ -106,6 +109,34 @@
         </div>
       </div>
     </div>
+
+    <!-- 批量导入弹窗 -->
+    <div class="modal" v-if="showImport" @click.self="showImport = false">
+      <div class="modal-content card">
+        <h2>📥 批量导入题目</h2>
+        <p class="text-light mt-8">格式：<code>题干|选项A|选项B|选项C|选项D|答案|解析</code>，每行一题</p>
+        <p class="text-light mt-8">选项 C/D 可留空（需保留中间分隔符）；答案填 A/B/C/D；解析可留空。</p>
+
+        <div class="file-row mt-16">
+          <input ref="txtInput" type="file" accept=".txt,.csv,text/plain" style="display:none" @change="onPickTxt">
+          <button class="btn btn-ghost btn-sm" @click="txtInput.click()">📄 选择 txt / csv 文件</button>
+          <span v-if="pickedFileName" class="file-hint">{{ pickedFileName }} · 已读取 {{ importLineCount }} 行</span>
+          <span v-else class="file-hint">支持 UTF-8 / GBK 编码</span>
+        </div>
+
+        <textarea v-model="importText" class="input mt-16" rows="10"
+          placeholder="牛顿第二定律的公式是？|F=ma|F=mg|F=mv|F=ma²|A|F=ma 是牛顿第二定律&#10;水的化学式是？|H2O|CO2|O2|NaCl|A|水分子由两个氢原子和一个氧原子构成"></textarea>
+        <div class="flex gap-8 mt-16">
+          <button class="btn btn-ghost flex-1" @click="showImport = false">取消</button>
+          <button class="btn btn-primary flex-1" @click="doImport">导入</button>
+        </div>
+        <div v-if="importResult" class="mt-16 text-center">
+          <span class="text-success">✅ 成功导入 {{ importResult.success }} 题</span>
+          <span v-if="importResult.skipped > 0" class="text-light ml-8">⏭️ 跳过重复 {{ importResult.skipped }} 题</span>
+          <span v-if="importResult.failed > 0" class="text-error ml-8">❌ 失败 {{ importResult.failed }} 题</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -124,6 +155,48 @@ const editing = ref(null)
 const form = ref({})
 const formError = ref('')
 const myAnswers = ref({}) // {question_id: 'A'}
+
+// 批量导入
+const showImport = ref(false)
+const importText = ref('')
+const importResult = ref(null)
+const txtInput = ref(null)
+const pickedFileName = ref('')
+
+const importLineCount = computed(() =>
+  importText.value.split(/\r?\n/).filter(l => l.trim()).length
+)
+
+// 读取 txt/csv 文件：优先 UTF-8，出现乱码再按 GBK 重试
+async function onPickTxt(e) {
+  const file = e.target.files && e.target.files[0]
+  if (!file) return
+  try {
+    const buf = await file.arrayBuffer()
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf)
+    if (text.includes('\uFFFD')) {
+      try { text = new TextDecoder('gbk').decode(buf) } catch (err) { /* 保留 UTF-8 结果 */ }
+    }
+    importText.value = text.replace(/^\uFEFF/, '')
+    pickedFileName.value = file.name
+    importResult.value = null
+  } catch (err) {
+    alert('读取文件失败: ' + (err.message || err))
+  } finally {
+    e.target.value = ''
+  }
+}
+
+async function doImport() {
+  try {
+    importResult.value = null
+    const result = await api.importQuestions(groupId.value, importText.value)
+    importResult.value = result
+    await load()
+  } catch (e) {
+    alert(e.message)
+  }
+}
 
 const backPath = computed(() => {
   const s = route.query.stage || 'igcse'

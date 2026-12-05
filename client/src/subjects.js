@@ -28,7 +28,7 @@ export const MODE_META = {
 
 // 初始兜底：接口不可用（如接口未部署）时仍能展示
 export const FALLBACK_STAGES = [
-  { key: 'igcse', name: 'IGCSE', icon: '🎓', sort: 1 },
+  { key: 'igcse', name: 'IGCSE', icon: '📗', sort: 1 },
   { key: 'as', name: 'A-Level AS', icon: '📗', sort: 2 },
   { key: 'a2', name: 'A-Level A2', icon: '📘', sort: 3 }
 ]

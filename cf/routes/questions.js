@@ -1,7 +1,7 @@
 // 题库：单选题（挂在题库分组 category='question' 下）
 // 学生端列表不返回 answer/explain（答案只在作答后由后端判定）
 import { Hono } from 'hono';
-import { all, first, run, insert } from '../db.js';
+import { all, first, run, insert, batch } from '../db.js';
 import { requireAuth, requireAdmin } from '../auth.js';
 
 const router = new Hono();
@@ -64,6 +64,57 @@ router.post('/groups/:id/questions', requireAuth, requireAdmin, async (c) => {
     'INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [groupId, v.stem, v.option_a, v.option_b, v.option_c, v.option_d, v.answer, v.explain]);
   return c.json({ id, ...v });
+});
+
+// 批量导入题目：每行一题，| 分隔（题干|A|B|C|D|答案|解析）
+// 例：牛顿第二定律的公式是？|F=ma|F=mg|F=mv|F=ma²|A|F=ma 是牛顿第二定律
+router.post('/groups/:id/questions/import', requireAuth, requireAdmin, async (c) => {
+  const groupId = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const text = body && body.text;
+
+  const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
+  if (!group) return c.json({ error: '分组不存在' }, 404);
+  if (group.category !== 'question') return c.json({ error: '该分组不是题库分组' }, 400);
+  if (!text) return c.json({ error: '内容不能为空' }, 400);
+
+  const lines = String(text).split(/\r?\n/).filter(l => l.trim());
+  const statements = [];
+  let failed = 0;
+  let skipped = 0;
+
+  // 组内去重：同一题干（忽略大小写、去首尾空格）重复导入时跳过
+  const existing = await all(c.env.DB,
+    'SELECT LOWER(TRIM(stem)) AS s FROM questions WHERE group_id = ?', [groupId]);
+  const seen = new Set(existing.map(r => r.s));
+
+  for (const line of lines) {
+    const parts = line.split('|');
+    if (parts.length < 3) { failed++; continue; }
+
+    const v = validateQuestion({
+      stem: parts[0],
+      option_a: parts[1],
+      option_b: parts[2],
+      option_c: parts[3],
+      option_d: parts[4],
+      answer: parts[5],
+      explain: parts.slice(6).join('|')  // 解析里可能含 |，保留
+    });
+    if (v.error) { failed++; continue; }
+
+    const key = String(v.stem).toLowerCase();
+    if (seen.has(key)) { skipped++; continue; }
+    seen.add(key);
+
+    statements.push(c.env.DB
+      .prepare('INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(groupId, v.stem, v.option_a, v.option_b, v.option_c, v.option_d, v.answer, v.explain));
+  }
+
+  if (statements.length > 0) await batch(c.env.DB, statements);
+
+  return c.json({ success: statements.length, skipped, failed });
 });
 
 // 编辑题目（管理员）

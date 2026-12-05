@@ -21,9 +21,9 @@
 
     <!-- 手动添加表单 -->
     <div class="card mt-16" v-if="showAdd">
-      <h3>添加单个单词</h3>
+      <h3>添加单个{{ termWord }}</h3>
       <div class="add-form mt-16">
-        <input v-model="newWord.word" class="input" placeholder="单词 (如 acceleration)">
+        <input v-model="newWord.word" class="input" :placeholder="termWord + ' (如 acceleration)'">
         <input v-model="newWord.englishDef" class="input" placeholder="英文解释">
         <input v-model="newWord.chineseDef" class="input" placeholder="中文解释">
         <button class="btn btn-primary" @click="addWord">添加</button>
@@ -63,10 +63,10 @@
     <!-- 编辑单词弹窗 -->
     <div class="modal" v-if="showEdit" @click.self="showEdit = false">
       <div class="modal-content card">
-        <h2>✏️ 编辑单词</h2>
+        <h2>✏️ 编辑{{ termWord }}</h2>
         <div class="add-form mt-16">
-          <label class="edit-label">单词</label>
-          <input v-model="editForm.word" class="input" placeholder="单词">
+          <label class="edit-label">{{ termWord }}</label>
+          <input v-model="editForm.word" class="input" :placeholder="termWord">
           <label class="edit-label">英文释义</label>
           <input v-model="editForm.englishDef" class="input" placeholder="英文释义">
           <label class="edit-label">中文释义</label>
@@ -107,8 +107,8 @@
     <!-- 批量导入弹窗 -->
     <div class="modal" v-if="showImport" @click.self="showImport = false">
       <div class="modal-content card">
-        <h2>📥 批量导入词汇</h2>
-        <p class="text-light mt-8">格式：<code>单词@英文解释&lt;br&gt;中文解释</code>，每行一个</p>
+        <h2>📥 批量导入{{ termWord }}</h2>
+        <p class="text-light mt-8">格式：<code>{{ termWord }}@英文解释&lt;br&gt;中文解释</code>，每行一个</p>
 
         <!-- 直接选择 txt 文件 -->
         <div class="file-row mt-16">
@@ -192,6 +192,9 @@ const modeRows = computed(() =>
   }))
 )
 const listLabel = computed(() => `${categoryName(category.value)}列表`)
+// 知识点分类下把「单词」改称「术语」，语义更贴合
+const isTerm = computed(() => category.value === 'knowledge')
+const termWord = computed(() => (isTerm.value ? '术语' : '单词'))
 const backPath = computed(() => {
   const g = group.value
   return g ? `/s/${g.stage || 'igcse'}/${g.subject || 'english'}/${g.category || 'vocab'}` : '/'
@@ -282,7 +285,7 @@ async function addWord() {
 }
 
 async function deleteWord(id) {
-  if (!confirm('确定删除这个单词？')) return
+  if (!confirm(`确定删除这个${termWord.value}？`)) return
   await api.deleteWord(id)
   await loadData()
 }
@@ -305,7 +308,7 @@ function openEdit(w) {
 
 async function saveEdit() {
   const f = editForm.value
-  if (!f.word.trim()) { editHint.value = '单词不能为空'; return }
+  if (!f.word.trim()) { editHint.value = `${termWord.value}不能为空`; return }
   try {
     await api.updateWord(f.id, f.word.trim(), f.englishDef, f.chineseDef)
     showEdit.value = false

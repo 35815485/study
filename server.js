@@ -778,6 +778,41 @@ app.post('/api/groups/:id/questions', auth, requireAdmin, (req, res) => {
   res.json({ id, ...v });
 });
 
+// 批量导入题目：每行一题，| 分隔（题干|A|B|C|D|答案|解析）
+app.post('/api/groups/:id/questions/import', auth, requireAdmin, (req, res) => {
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [req.params.id]);
+  if (!group) return res.status(404).json({ error: '分组不存在' });
+  if (group.category !== 'question') return res.status(400).json({ error: '该分组不是题库分组' });
+  const text = String((req.body && req.body.text) || '');
+  if (!text) return res.status(400).json({ error: '内容不能为空' });
+
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  let success = 0, skipped = 0, failed = 0;
+  const seen = new Set(
+    query('SELECT LOWER(TRIM(stem)) AS s FROM questions WHERE group_id = ?', [group.id])
+      .map(r => r.s)
+  );
+
+  for (const line of lines) {
+    const parts = line.split('|');
+    if (parts.length < 3) { failed++; continue; }
+    const v = validateQuestionLocal({
+      stem: parts[0], option_a: parts[1], option_b: parts[2],
+      option_c: parts[3], option_d: parts[4], answer: parts[5],
+      explain: parts.slice(6).join('|')
+    });
+    if (v.error) { failed++; continue; }
+    const key = String(v.stem).toLowerCase();
+    if (seen.has(key)) { skipped++; continue; }
+    seen.add(key);
+    runInsert(
+      'INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [group.id, v.stem, v.option_a, v.option_b, v.option_c, v.option_d, v.answer, v.explain]);
+    success++;
+  }
+  res.json({ success, skipped, failed });
+});
+
 // 编辑题目
 app.put('/api/questions/:id', auth, requireAdmin, (req, res) => {
   const q = queryOne('SELECT * FROM questions WHERE id = ?', [req.params.id]);
