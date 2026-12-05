@@ -39,7 +39,7 @@ async function initDatabase() {
       user_id INTEGER NOT NULL,
       name TEXT NOT NULL,
       description TEXT,
-      subject TEXT DEFAULT 'english',
+      subject TEXT DEFAULT 'igcse',
       category TEXT DEFAULT 'vocab',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id)
@@ -122,11 +122,14 @@ async function initDatabase() {
   `);
 
   if (!hasColumn('groups', 'subject')) {
-    _db.run("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'english'");
+    _db.run("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'igcse'");
   }
   if (!hasColumn('groups', 'category')) {
     _db.run("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'");
   }
+
+  // 原「英文(english)」学科并入「IGCSE 英语(igcse)」
+  _db.run("UPDATE groups SET subject = 'igcse' WHERE subject = 'english'");
 
   if (!hasColumn('users', 'role')) {
     _db.run("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");

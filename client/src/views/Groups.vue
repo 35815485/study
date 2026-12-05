@@ -139,7 +139,7 @@ const filling = ref(false)
 const fillProgress = ref('')
 
 const categories = CATEGORIES
-const subject = computed(() => route.params.subject || 'english')
+const subject = computed(() => route.params.subject || 'igcse')
 const category = computed(() => route.params.category || 'vocab')
 const subjectLabel = computed(() => subjectName(subject.value))
 const categoryLabel = computed(() => categoryName(category.value))

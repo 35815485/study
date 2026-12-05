@@ -33,7 +33,7 @@ router.post('/groups', requireAuth, requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = body && body.name;
   const description = body && body.description;
-  const subject = (body && body.subject) || 'english';
+  const subject = (body && body.subject) || 'igcse';
   const category = (body && body.category) || 'vocab';
   if (!name) return c.json({ error: '分组名称不能为空' }, 400);
 

@@ -14,7 +14,7 @@ const STATEMENTS = [
     user_id     INTEGER NOT NULL,
     name        TEXT NOT NULL,
     description TEXT,
-    subject     TEXT DEFAULT 'english',
+    subject     TEXT DEFAULT 'igcse',
     category    TEXT DEFAULT 'vocab',
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -72,6 +72,7 @@ const STATEMENTS = [
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(user_id, group_id, mode)
   )`,
+  'CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)',
   'CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word))',
   'CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id)',
@@ -87,7 +88,7 @@ async function ensureGroupColumns(db) {
   const cols = (res.results || []).map(r => r.name);
   const stmts = [];
   if (!cols.includes('subject')) {
-    stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'english'"));
+    stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'igcse'"));
   }
   if (!cols.includes('category')) {
     stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'"));
@@ -95,11 +96,24 @@ async function ensureGroupColumns(db) {
   if (stmts.length) await db.batch(stmts);
 }
 
+// 一次性迁移：原「英文(english)」学科并入「IGCSE 英语(igcse)」
+// 用 app_meta 记录标记，避免每次冷启动重复执行
+async function migrateEnglishToIgcse(db) {
+  const done = await db.prepare(
+    "SELECT value FROM app_meta WHERE key = 'subject_english_to_igcse'").first();
+  if (done) return;
+
+  await db.prepare("UPDATE groups SET subject = 'igcse' WHERE subject = 'english'").run();
+  await db.prepare(
+    "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('subject_english_to_igcse', '1')").run();
+}
+
 export async function ensureSchema(db) {
   if (ready) return;
   if (pending) return pending;
   pending = db.batch(STATEMENTS.map(sql => db.prepare(sql)))
     .then(() => ensureGroupColumns(db))
+    .then(() => migrateEnglishToIgcse(db))
     .then(() => { ready = true; })
     .finally(() => { pending = null; });
   return pending;

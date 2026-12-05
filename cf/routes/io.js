@@ -11,9 +11,15 @@ const VERSION = 3;
 const MAX_GROUPS = 200;
 const MAX_WORDS = 20000;
 
+// 学科归一化：原「英文(english)」统一并入「IGCSE 英语(igcse)」
+function normalizeSubject(v) {
+  const s = String(v == null ? '' : v).trim() || 'igcse';
+  return s === 'english' ? 'igcse' : s;
+}
+
 // 分组唯一键：学科 + 分类 + 名称（名称忽略大小写）
 function groupKey(g) {
-  const subject = (g && g.subject) || 'english';
+  const subject = normalizeSubject(g && g.subject);
   const category = (g && g.category) || 'vocab';
   const name = String((g && g.name) || '').trim().toLowerCase();
   return `${subject}|${category}|${name}`;
@@ -66,7 +72,7 @@ async function buildExport(db, userId, scope, groupId) {
     scope,
     exported_at: nowIso(),
     exported_by: user ? user.username : '',
-    groups,
+    groups: groups.map(g => ({ ...g, subject: normalizeSubject(g.subject) })),
     words,
     learning_records: records
       .filter(r => wordIds.has(Number(r.word_id)))
@@ -162,7 +168,7 @@ router.get('/export/progress', requireAuth, async (c) => {
       exported_at: nowIso(),
       exported_by: user ? user.username : '',
       records: records.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         word: r.word,
@@ -175,14 +181,14 @@ router.get('/export/progress', requireAuth, async (c) => {
         mistake_streak: Number(r.mistake_streak) || 0
       })),
       study_progress: study.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         order_mode: r.order_mode === 'order' ? 'order' : 'random',
         last_word: r.last_word || ''
       })),
       user_mode_progress: modes.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         mode: r.mode,
@@ -345,7 +351,7 @@ async function runImport(db, userId, data, mode) {
     const stmts = groupsIn.map(g => db.prepare(
       'INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
     ).bind(Number(g.id), userId, g.name, g.description || '',
-      g.subject || 'english', g.category || 'vocab', g.created_at || nowIso()));
+      normalizeSubject(g.subject), g.category || 'vocab', g.created_at || nowIso()));
     await batch(db, stmts);
     groupsIn.forEach(g => groupMap.set(Number(g.id), Number(g.id)));
     stats.groups_created = groupsIn.length;
@@ -384,7 +390,7 @@ async function runImport(db, userId, data, mode) {
       } else {
         const newId = await insert(db,
           'INSERT INTO groups (user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [userId, g.name, g.description || '', g.subject || 'english',
+          [userId, g.name, g.description || '', normalizeSubject(g.subject),
             g.category || 'vocab', nowIso()]);
         groupMap.set(Number(g.id), Number(newId));
         stats.groups_created++;
@@ -524,7 +530,7 @@ router.post('/import', requireAuth, requireAdmin, async (c) => {
 // ============== 只恢复学习进度（所有登录用户） ==============
 
 function progressKey(subject, category, group, word) {
-  return `${subject || 'english'}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
+  return `${normalizeSubject(subject)}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
 }
 
 router.post('/import/progress', requireAuth, async (c) => {
@@ -582,7 +588,7 @@ router.post('/import/progress', requireAuth, async (c) => {
         ? { id: hit.groupId }
         : await first(db,
           'SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-          [p.subject || 'english', p.category || 'vocab', String(p.group || '').toLowerCase()]);
+          [normalizeSubject(p.subject), p.category || 'vocab', String(p.group || '').toLowerCase()]);
       if (!groupRow) continue;
       await run(db, `
         INSERT INTO study_progress (user_id, group_id, order_mode, last_word_id, updated_at)
@@ -599,7 +605,7 @@ router.post('/import/progress', requireAuth, async (c) => {
     for (const m of data.user_mode_progress || []) {
       const groupRow = await first(db,
         'SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-        [m.subject || 'english', m.category || 'vocab', String(m.group || '').toLowerCase()]);
+        [normalizeSubject(m.subject), m.category || 'vocab', String(m.group || '').toLowerCase()]);
       if (!groupRow || !m.mode) continue;
       await run(db, `
         INSERT INTO user_mode_progress (user_id, group_id, mode, start_page, updated_at)

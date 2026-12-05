@@ -84,7 +84,11 @@ const mistakeCount = ref(0)
 const subjects = SUBJECTS
 
 function countOf(subject) {
-  return groups.value.filter(g => (g.subject || 'english') === subject).length
+  const norm = s => {
+    const key = s || 'igcse'
+    return key === 'english' ? 'igcse' : key
+  }
+  return groups.value.filter(g => norm(g.subject) === subject).length
 }
 
 onMounted(async () => {

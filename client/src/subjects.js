@@ -1,13 +1,12 @@
 // 学科与分类定义（前端唯一来源）
 export const SUBJECTS = [
-  { key: 'english', name: '英文', icon: '🔤' },
-  { key: 'math', name: '数学', icon: '📐' },
-  { key: 'physics', name: '物理', icon: '⚛️' },
-  { key: 'chemistry', name: '化学', icon: '🧪' },
-  { key: 'biology', name: '生物', icon: '🧬' },
-  { key: 'geography', name: '地理', icon: '🌏' },
-  { key: 'social', name: '社会', icon: '🏛️' },
-  { key: 'igcse', name: 'IGCSE 英语', icon: '🎓' }
+  { key: 'igcse', name: 'IGCSE 英语', icon: '🎓' },
+  { key: 'math', name: 'IGCSE 数学', icon: '📐' },
+  { key: 'physics', name: 'IGCSE 物理', icon: '⚛️' },
+  { key: 'chemistry', name: 'IGCSE 化学', icon: '🧪' },
+  { key: 'biology', name: 'IGCSE 生物', icon: '🧬' },
+  { key: 'geography', name: 'IGCSE 地理', icon: '🌏' },
+  { key: 'social', name: 'IGCSE 社会', icon: '🏛️' }
 ]
 
 export const CATEGORIES = [

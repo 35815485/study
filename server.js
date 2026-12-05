@@ -307,7 +307,7 @@ app.get('/api/groups', auth, (req, res) => {
 
 app.post('/api/groups', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
-  const subject = req.body.subject || 'english';
+  const subject = req.body.subject || 'igcse';
   const category = req.body.category || 'vocab';
   if (!name) return res.status(400).json({ error: '分组名称不能为空' });
   const id = runInsert(
@@ -660,9 +660,15 @@ const IO_VERSION = 3;
 const MAX_GROUPS = 200;
 const MAX_WORDS = 20000;
 
+// 学科归一化：原「英文(english)」统一并入「IGCSE 英语(igcse)」
+function normalizeSubject(v) {
+  const s = String(v == null ? '' : v).trim() || 'igcse';
+  return s === 'english' ? 'igcse' : s;
+}
+
 // 分组唯一键：学科 + 分类 + 名称（名称忽略大小写）
 function groupKey(g) {
-  const subject = (g && g.subject) || 'english';
+  const subject = normalizeSubject(g && g.subject);
   const category = (g && g.category) || 'vocab';
   const name = String((g && g.name) || '').trim().toLowerCase();
   return `${subject}|${category}|${name}`;
@@ -704,7 +710,7 @@ function buildExport(userId, scope, groupId) {
     scope,
     exported_at: new Date().toISOString(),
     exported_by: user ? user.username : '',
-    groups,
+    groups: groups.map(g => ({ ...g, subject: normalizeSubject(g.subject) })),
     words,
     learning_records: records
       .filter(r => wordIds.has(Number(r.word_id)))
@@ -788,7 +794,7 @@ app.get('/api/export/progress', auth, (req, res) => {
       exported_at: new Date().toISOString(),
       exported_by: user ? user.username : '',
       records: records.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         word: r.word,
@@ -801,14 +807,14 @@ app.get('/api/export/progress', auth, (req, res) => {
         mistake_streak: Number(r.mistake_streak) || 0
       })),
       study_progress: study.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         order_mode: r.order_mode === 'order' ? 'order' : 'random',
         last_word: r.last_word || ''
       })),
       user_mode_progress: modes.map(r => ({
-        subject: r.subject || 'english',
+        subject: normalizeSubject(r.subject),
         category: r.category || 'vocab',
         group: r.group_name,
         mode: r.mode,
@@ -943,7 +949,7 @@ function runImport(userId, data, mode) {
 
     for (const g of groupsIn) {
       db.run('INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [Number(g.id), userId, g.name, g.description || '', g.subject || 'english',
+        [Number(g.id), userId, g.name, g.description || '', normalizeSubject(g.subject),
           g.category || 'vocab', g.created_at || now()]);
       groupMap.set(Number(g.id), Number(g.id));
     }
@@ -979,7 +985,7 @@ function runImport(userId, data, mode) {
         stats.groups_matched++;
       } else {
         db.run('INSERT INTO groups (user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [userId, g.name, g.description || '', g.subject || 'english', g.category || 'vocab', now()]);
+          [userId, g.name, g.description || '', normalizeSubject(g.subject), g.category || 'vocab', now()]);
         groupMap.set(Number(g.id), lastId());
         stats.groups_created++;
       }
@@ -1105,7 +1111,7 @@ app.post('/api/import', auth, requireAdmin, (req, res) => {
 
 // 只恢复学习进度：用「学科+分类+分组名+小写单词」定位，不依赖 id
 function progressKey(subject, category, group, word) {
-  return `${subject || 'english'}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
+  return `${normalizeSubject(subject)}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
 }
 
 app.post('/api/import/progress', auth, (req, res) => {
@@ -1155,7 +1161,7 @@ app.post('/api/import/progress', auth, (req, res) => {
       const groupRow = hit
         ? { id: hit.groupId }
         : queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-          [p.subject || 'english', p.category || 'vocab', String(p.group || '').toLowerCase()]);
+          [normalizeSubject(p.subject), p.category || 'vocab', String(p.group || '').toLowerCase()]);
       if (!groupRow) continue;
       const old = queryOne('SELECT id FROM study_progress WHERE user_id = ? AND group_id = ?',
         [req.userId, groupRow.id]);
@@ -1171,7 +1177,7 @@ app.post('/api/import/progress', auth, (req, res) => {
 
     for (const m of data.user_mode_progress || []) {
       const groupRow = queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
-        [m.subject || 'english', m.category || 'vocab', String(m.group || '').toLowerCase()]);
+        [normalizeSubject(m.subject), m.category || 'vocab', String(m.group || '').toLowerCase()]);
       if (!groupRow || !m.mode) continue;
       const page = Math.max(1, Number(m.start_page) || 1);
       const old = queryOne('SELECT id FROM user_mode_progress WHERE user_id = ? AND group_id = ? AND mode = ?',

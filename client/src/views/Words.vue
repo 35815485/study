@@ -194,7 +194,7 @@ const modeRows = computed(() =>
 const listLabel = computed(() => `${categoryName(category.value)}列表`)
 const backPath = computed(() => {
   const g = group.value
-  return g ? `/s/${g.subject || 'english'}/${g.category || 'vocab'}` : '/'
+  return g ? `/s/${g.subject || 'igcse'}/${g.category || 'vocab'}` : '/'
 })
 
 // ===== 各模式起始页（管理员设置，全组共享）=====
