@@ -58,35 +58,15 @@
       </div>
     </div>
 
-    <!-- 快速入口 -->
-    <h2 class="mt-32">🚀 快速开始</h2>
-    <div class="games-grid mt-16">
-      <router-link v-for="mode in modes" :key="mode.key"
-        :to="`/groups`"
-        class="game-card card"
-        @click="selectMode(mode.key)">
-        <div class="game-icon">{{ mode.icon }}</div>
-        <div class="game-title">{{ mode.title }}</div>
-        <div class="game-desc">{{ mode.desc }}</div>
+    <!-- 学科入口 -->
+    <h2 class="mt-32">📚 选择学科</h2>
+    <div class="subject-grid mt-16">
+      <router-link v-for="s in subjects" :key="s.key" :to="`/s/${s.key}/vocab`"
+        class="subject-card card">
+        <div class="subject-icon">{{ s.icon }}</div>
+        <div class="subject-name">{{ s.name }}</div>
+        <div class="subject-meta">{{ countOf(s.key) }} 个分组</div>
       </router-link>
-    </div>
-
-    <!-- 分组预览 -->
-    <h2 class="mt-32">📚 我的词汇组</h2>
-    <div class="group-preview mt-16">
-      <div v-for="g in groups" :key="g.id" class="card group-item"
-        @click="$router.push(`/groups/${g.id}/words`)">
-        <div class="flex justify-between items-center">
-          <div>
-            <div class="group-name">{{ g.name }}</div>
-            <div class="text-light">{{ g.word_count }} 个单词</div>
-          </div>
-          <div class="text-primary">查看 →</div>
-        </div>
-      </div>
-      <div v-if="groups.length === 0" class="card text-center text-light mt-16">
-        还没有词汇组，<router-link to="/groups" class="text-primary">去创建一个吧</router-link>
-      </div>
     </div>
   </div>
 </template>
@@ -94,23 +74,17 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '../api.js'
+import { SUBJECTS } from '../subjects.js'
 
 const username = localStorage.getItem('username') || '同学'
 const stats = ref({})
 const groups = ref([])
 const dueCount = ref(0)
 const mistakeCount = ref(0)
-const selectedMode = ref('flashcard')
+const subjects = SUBJECTS
 
-const modes = [
-  { key: 'flashcard', icon: '🎴', title: '闪卡模式', desc: '翻转卡片记忆单词' },
-  { key: 'spelling', icon: '✍️', title: '拼写挑战', desc: '看定义写单词' },
-  { key: 'choice', icon: '🎯', title: '选择闯关', desc: '四选一选择题' },
-  { key: 'meaning', icon: '💡', title: '释义选择', desc: '看单词选中文意思' }
-]
-
-function selectMode(key) {
-  selectedMode.value = key
+function countOf(subject) {
+  return groups.value.filter(g => (g.subject || 'english') === subject).length
 }
 
 onMounted(async () => {
@@ -151,14 +125,17 @@ onMounted(async () => {
 .stat-card.warning .stat-value { color: var(--warning); }
 .stat-card.info .stat-value { color: var(--primary); }
 
-.games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.game-card { cursor: pointer; transition: all 0.2s; text-decoration: none; color: inherit; }
-.game-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(99,102,241,0.2); }
-.game-icon { font-size: 2.5rem; margin-bottom: 8px; }
-.game-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
-.game-desc { color: var(--text-light); font-size: 0.9rem; }
-
-.group-item { cursor: pointer; transition: all 0.2s; margin-bottom: 12px; }
-.group-item:hover { box-shadow: 0 8px 20px rgba(99,102,241,0.15); }
-.group-name { font-weight: 700; font-size: 1.05rem; }
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.subject-card {
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  text-align: center;
+  padding: 20px 12px;
+  transition: all 0.2s;
+}
+.subject-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(99,102,241,0.18); }
+.subject-icon { font-size: 2.2rem; margin-bottom: 8px; }
+.subject-name { font-weight: 700; font-size: 1.05rem; }
+.subject-meta { color: var(--text-light); font-size: 0.82rem; margin-top: 4px; }
 </style>

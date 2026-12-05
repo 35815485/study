@@ -10,7 +10,7 @@
           <div class="empty-icon">🎉</div>
           <h2>太棒了！今天没有需要复习的单词</h2>
           <p class="text-light mt-8">去学习新单词吧！</p>
-          <button class="btn btn-primary mt-16" @click="$router.push('/groups')">去词汇组</button>
+          <button class="btn btn-primary mt-16" @click="$router.push('/')">去学习</button>
         </div>
       </div>
 

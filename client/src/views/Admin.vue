@@ -1,6 +1,6 @@
 <template>
   <div class="container">
-    <button class="btn btn-ghost btn-sm mb-8" @click="$router.push('/groups')">← 返回词汇组</button>
+    <button class="btn btn-ghost btn-sm mb-8" @click="$router.push('/')">← 返回首页</button>
     <h1>👑 账号管理</h1>
     <p class="text-light mt-8">词库为共享数据：管理员可以维护分组和单词，普通账号只能学习。</p>
 

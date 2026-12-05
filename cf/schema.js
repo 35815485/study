@@ -14,6 +14,8 @@ const STATEMENTS = [
     user_id     INTEGER NOT NULL,
     name        TEXT NOT NULL,
     description TEXT,
+    subject     TEXT DEFAULT 'english',
+    category    TEXT DEFAULT 'vocab',
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
@@ -79,10 +81,25 @@ const STATEMENTS = [
 let ready = false;
 let pending = null;
 
+// 老库平滑迁移：补齐 groups 新增的学科/分类列
+async function ensureGroupColumns(db) {
+  const res = await db.prepare('PRAGMA table_info(groups)').all();
+  const cols = (res.results || []).map(r => r.name);
+  const stmts = [];
+  if (!cols.includes('subject')) {
+    stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'english'"));
+  }
+  if (!cols.includes('category')) {
+    stmts.push(db.prepare("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'"));
+  }
+  if (stmts.length) await db.batch(stmts);
+}
+
 export async function ensureSchema(db) {
   if (ready) return;
   if (pending) return pending;
   pending = db.batch(STATEMENTS.map(sql => db.prepare(sql)))
+    .then(() => ensureGroupColumns(db))
     .then(() => { ready = true; })
     .finally(() => { pending = null; });
   return pending;

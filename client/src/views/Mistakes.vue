@@ -22,7 +22,7 @@
       <div style="font-size:3rem">🎉</div>
       <h2 class="mt-8">错词本是空的</h2>
       <p class="text-light mt-8">继续保持，去学点新词吧</p>
-      <button class="btn btn-primary mt-16" @click="$router.push('/groups')">去学新词 →</button>
+      <button class="btn btn-primary mt-16" @click="$router.push('/')">去学习 →</button>
     </div>
 
     <template v-else>
@@ -30,7 +30,6 @@
         <button class="btn btn-primary btn-lg" @click="practice('flashcard')">🎴 专项闪卡</button>
         <button class="btn btn-ghost btn-lg" @click="practice('spelling')">✍️ 专项拼写</button>
         <button class="btn btn-ghost btn-lg" @click="practice('choice')">🎯 专项选择</button>
-        <button class="btn btn-ghost btn-lg" @click="practice('meaning')">💡 专项释义</button>
       </div>
 
       <div class="card mt-24">

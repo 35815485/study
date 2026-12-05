@@ -2,19 +2,18 @@
   <div class="container">
     <div class="flex justify-between items-center">
       <div>
-        <button class="btn btn-ghost btn-sm mb-8" @click="$router.push('/groups')">← 返回分组</button>
+        <button class="btn btn-ghost btn-sm mb-8" @click="$router.push(backPath)">← 返回列表</button>
         <h1>{{ group?.name || '加载中...' }}</h1>
         <p class="text-light">{{ group?.description }}</p>
       </div>
     </div>
 
-    <!-- 游戏快捷按钮 + 词汇维护（管理员） -->
+    <!-- 玩法入口（按分类显示）+ 内容维护（管理员） -->
     <div class="card mt-16 flex gap-8 flex-wrap">
-      <button class="btn btn-primary" @click="startGame('flashcard')">🎴 闪卡模式</button>
-      <button class="btn btn-primary" @click="startGame('spelling')">✍️ 拼写挑战</button>
-      <button class="btn btn-primary" @click="startGame('choice')">🎯 选择闯关</button>
-      <button class="btn btn-primary" @click="startGame('meaning')">💡 释义选择</button>
-      <button v-if="isAdmin" class="btn btn-ghost" @click="openStartPage">⚙️ 起始页</button>
+      <button v-for="m in modeRows" :key="m.key" class="btn btn-primary" @click="startGame(m.key)">
+        {{ m.label }}
+      </button>
+      <button v-if="isAdmin && modeRows.length" class="btn btn-ghost" @click="openStartPage">⚙️ 起始页</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
     </div>
@@ -31,7 +30,7 @@
     </div>
 
     <!-- 词汇列表 -->
-    <h2 class="mt-24">词汇列表 ({{ words.length }})</h2>
+    <h2 class="mt-24">{{ listLabel }} ({{ words.length }})</h2>
     <div class="words-list mt-16">
       <div v-for="w in words" :key="w.id" class="card word-item">
         <div class="word-main">
@@ -85,7 +84,7 @@
       <div class="modal-content card">
         <h2>⚙️ 各模式起始页</h2>
         <p class="text-light mt-8">
-          每页 {{ PAGE_SIZE }} 个词（按添加顺序）。学生进入游戏时默认仍从自己的上次位置继续，
+          每页 {{ PAGE_SIZE }} 个条目（按添加顺序）。学生进入游戏时默认仍从自己的上次位置继续，
           看到提示后点「从该页开始」才会采用这里的设置。
         </p>
         <div class="mt-16">
@@ -141,6 +140,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { speak as playSpeak, preloadVoices, getAccent } from '../speech.js'
 import { isAdmin } from '../session.js'
+import { CATEGORY_MODES, MODE_META, categoryName } from '../subjects.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -181,16 +181,24 @@ async function onPickTxt(e) {
 }
 const newWord = ref({ word: '', englishDef: '', chineseDef: '' })
 
+// ===== 分类与玩法（由分组所属分类决定）=====
+const category = computed(() => (group.value && group.value.category) || 'vocab')
+const modeRows = computed(() =>
+  (CATEGORY_MODES[category.value] || []).map(key => ({
+    key,
+    label: `${MODE_META[key].icon} ${MODE_META[key].name}`
+  }))
+)
+const listLabel = computed(() => `${categoryName(category.value)}列表`)
+const backPath = computed(() => {
+  const g = group.value
+  return g ? `/s/${g.subject || 'english'}/${g.category || 'vocab'}` : '/'
+})
+
 // ===== 各模式起始页（管理员设置，全组共享）=====
 const PAGE_SIZE = 20
 const showStartPage = ref(false)
-const startPages = ref({ flashcard: 1, spelling: 1, choice: 1, meaning: 1 })
-const modeRows = [
-  { key: 'flashcard', label: '🎴 闪卡模式' },
-  { key: 'spelling', label: '✍️ 拼写挑战' },
-  { key: 'choice', label: '🎯 选择闯关' },
-  { key: 'meaning', label: '💡 释义选择' }
-]
+const startPages = ref({})
 const totalPages = computed(() => Math.max(1, Math.ceil(words.value.length / PAGE_SIZE)))
 
 function pageRange(p) {
@@ -203,12 +211,9 @@ function pageRange(p) {
 async function openStartPage() {
   try {
     const cfg = await api.getModeConfig(groupId)
-    startPages.value = {
-      flashcard: Number(cfg.flashcard) || 1,
-      spelling: Number(cfg.spelling) || 1,
-      choice: Number(cfg.choice) || 1,
-      meaning: Number(cfg.meaning) || 1
-    }
+    const next = {}
+    for (const m of modeRows.value) next[m.key] = Number(cfg[m.key]) || 1
+    startPages.value = next
     showStartPage.value = true
   } catch (e) {
     alert(e.message)
@@ -217,7 +222,7 @@ async function openStartPage() {
 
 async function saveStartPages() {
   try {
-    for (const m of modeRows) {
+    for (const m of modeRows.value) {
       const p = Math.min(Math.max(1, Number(startPages.value[m.key]) || 1), totalPages.value)
       await api.saveModeConfig(groupId, m.key, p)
       startPages.value[m.key] = p
@@ -251,7 +256,7 @@ async function loadData() {
     words.value = await api.getWords(groupId)
   } catch (e) {
     alert(e.message)
-    router.push('/groups')
+    router.push('/')
   }
 }
 

@@ -11,13 +11,21 @@ const router = new Hono();
 
 // 词库共享：所有登录用户看到同一份分组
 router.get('/groups', requireAuth, async (c) => {
+  const subject = c.req.query('subject');
+  const category = c.req.query('category');
+  const where = [];
+  const params = [];
+  if (subject) { where.push('g.subject = ?'); params.push(subject); }
+  if (category) { where.push('g.category = ?'); params.push(category); }
+
   const groups = await all(c.env.DB, `
     SELECT g.*, COUNT(w.id) as word_count
     FROM groups g
     LEFT JOIN words w ON w.group_id = g.id
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     GROUP BY g.id
     ORDER BY g.created_at DESC
-  `);
+  `, params);
   return c.json(groups);
 });
 
@@ -25,12 +33,14 @@ router.post('/groups', requireAuth, requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = body && body.name;
   const description = body && body.description;
+  const subject = (body && body.subject) || 'english';
+  const category = (body && body.category) || 'vocab';
   if (!name) return c.json({ error: '分组名称不能为空' }, 400);
 
   const id = await insert(c.env.DB,
-    'INSERT INTO groups (user_id, name, description) VALUES (?, ?, ?)',
-    [c.get('userId'), name, description || '']);
-  return c.json({ id, name, description });
+    'INSERT INTO groups (user_id, name, description, subject, category) VALUES (?, ?, ?, ?, ?)',
+    [c.get('userId'), name, description || '', subject, category]);
+  return c.json({ id, name, description, subject, category });
 });
 
 router.delete('/groups/:id', requireAuth, requireAdmin, async (c) => {
@@ -43,9 +53,17 @@ router.put('/groups/:id', requireAuth, requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = body && body.name;
   const description = body && body.description;
-  const meta = await run(c.env.DB,
-    'UPDATE groups SET name = ?, description = ? WHERE id = ?',
-    [name, description || '', c.req.param('id')]);
+  const subject = body && body.subject;
+  const category = body && body.category;
+
+  const meta = subject || category
+    ? await run(c.env.DB,
+      'UPDATE groups SET name = ?, description = ?, subject = COALESCE(?, subject), category = COALESCE(?, category) WHERE id = ?',
+      [name, description || '', subject || null, category || null, c.req.param('id')])
+    : await run(c.env.DB,
+      'UPDATE groups SET name = ?, description = ? WHERE id = ?',
+      [name, description || '', c.req.param('id')]);
+
   if (!meta.changes) return c.json({ error: '分组不存在' }, 404);
   return c.json({ ok: true });
 });
@@ -84,7 +102,7 @@ router.put('/groups/:id/progress', requireAuth, async (c) => {
 
 // ============== 各模式起始页 ==============
 
-const GAME_MODES = ['flashcard', 'spelling', 'choice', 'meaning'];
+const GAME_MODES = ['flashcard', 'spelling', 'choice'];
 
 // 管理员设置的起始页（全组共享），未设置的返回 1
 router.get('/groups/:id/mode-config', requireAuth, async (c) => {

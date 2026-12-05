@@ -38,17 +38,22 @@ router.post('/import', requireAuth, requireAdmin, async (c) => {
   const userId = c.get('userId');
 
   try {
-    // 全库替换：先清空学习记录、单词、分组
+    // 全库替换：先清空学习记录、进度、单词、分组
     await batch(db, [
       db.prepare('DELETE FROM learning_records'),
+      db.prepare('DELETE FROM user_mode_progress'),
+      db.prepare('DELETE FROM mode_config'),
+      db.prepare('DELETE FROM study_progress'),
       db.prepare('DELETE FROM words'),
       db.prepare('DELETE FROM groups')
     ]);
 
     // 保留原始 ID，便于学习记录直接对应
     const groupStmts = data.groups.map(g => db.prepare(
-      'INSERT INTO groups (id, user_id, name, description, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).bind(g.id, userId, g.name, g.description || '', g.created_at || new Date().toISOString()));
+      'INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(g.id, userId, g.name, g.description || '',
+      g.subject || 'english', g.category || 'vocab',
+      g.created_at || new Date().toISOString()));
     await batch(db, groupStmts);
 
     const wordStmts = (data.words || []).map(w => db.prepare(

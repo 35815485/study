@@ -3,8 +3,8 @@
     <div class="auth-card card">
       <div class="auth-header">
         <div class="auth-logo">🎓</div>
-        <h1>单词记忆大师</h1>
-        <p class="text-light">互动式游戏学习 · 遗忘曲线科学记忆</p>
+        <h1>学习平台</h1>
+        <p class="text-light">自主学习的私有空间 · 学练测评一体</p>
       </div>
 
       <div class="tabs">

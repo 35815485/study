@@ -153,32 +153,6 @@
           <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
         </div>
       </div>
-
-      <!-- ========== 释义选择（单词+英文释义 → 选中文） ========== -->
-      <div v-else-if="mode === 'meaning'" class="game-area mt-16">
-        <div class="card text-center">
-          <div class="word-big">{{ currentWord.word }}</div>
-          <div v-if="phoneOf(currentWord)" class="word-phone">{{ phoneOf(currentWord) }}</div>
-          <div class="def-en mt-16">{{ currentWord.english_def }}</div>
-          <button class="btn btn-ghost btn-sm mt-16" @click="playSpeak(currentWord.word)">🔊 听发音</button>
-        </div>
-        <div class="choices-grid mt-16">
-          <button v-for="(opt, i) in choices" :key="'m' + i"
-            class="choice-btn card"
-            :class="choiceClass(i)"
-            :disabled="answered"
-            @click="handleChoose(i)">
-            <span class="opt-letter">{{ String.fromCharCode(65 + i) }}</span>
-            <span class="opt-text">{{ opt }}</span>
-          </button>
-        </div>
-        <div v-if="answered" class="choice-feedback" :class="isCorrect ? 'correct' : 'wrong'">
-          {{ isCorrect ? '🎉 对了！' : `😅 正确答案：${correctText}` }}
-        </div>
-        <div class="text-center mt-16">
-          <button v-if="answered" class="btn btn-primary btn-lg" @click="goNext">下一个 →</button>
-        </div>
-      </div>
     </div>
     <template v-else>
       <div class="card finish-card text-center">
@@ -251,8 +225,7 @@ const modeTitle = computed(() => {
   const base = {
     flashcard: '🎴 闪卡模式',
     spelling: '✍️ 拼写挑战',
-    choice: '🎯 选择闯关',
-    meaning: '💡 释义选择'
+    choice: '🎯 选择闯关'
   }[mode] || '游戏'
   return isMistakeSource.value ? `❌ 错词专项 · ${base}` : base
 })
@@ -262,15 +235,8 @@ const currentWord = computed(() => words.value[currentIdx.value] || {})
 // 该词历史累计答错次数（本地作答后立即累加，不用等接口）
 const currentWrongCount = computed(() => Number(currentWord.value.wrong_count || 0))
 
-// 释义选项的正确答案：中文释义，缺失时用英文释义兜底
-function answerTextOf(w) {
-  if (!w) return ''
-  return w.chinese_def || w.english_def || ''
-}
-
-const correctText = computed(() =>
-  mode === 'meaning' ? answerTextOf(currentWord.value) : currentWord.value.word
-)
+// 选择题的正确答案：英文单词
+const correctText = computed(() => currentWord.value.word || '')
 
 const accent = ref(getAccent())
 
@@ -323,7 +289,7 @@ async function checkVoices() {
 
 onMounted(async () => {
   // 已下线的模式（如 listening）直接跳回，避免出现空白页面
-  if (!['flashcard', 'spelling', 'choice', 'meaning'].includes(mode)) {
+  if (!['flashcard', 'spelling', 'choice'].includes(mode)) {
     router.replace(isMistakeSource.value ? '/mistakes' : `/groups/${groupId}/words`)
     return
   }
@@ -361,7 +327,7 @@ onMounted(async () => {
     applyOrder()
   } catch (e) {
     alert(e.message)
-    router.push(isMistakeSource.value ? '/mistakes' : '/groups')
+    router.push(isMistakeSource.value ? '/mistakes' : '/')
   } finally {
     loading.value = false
   }
@@ -383,8 +349,8 @@ function prepareQuestion() {
   needRewrite.value = false
   showCn.value = false
 
-  // 选择类模式：先生成选项
-  if (mode === 'choice' || mode === 'meaning') {
+  // 选择题：先生成选项
+  if (mode === 'choice') {
     buildChoices()
   }
   // 拼写模式：聚焦输入框
@@ -399,11 +365,11 @@ function buildChoices() {
     choices.value = ['?', '?', '?', '?']
     return
   }
-  // 释义选择：选项是中文释义（缺失用英文兜底）；其它模式选项是英文单词
-  const correct = mode === 'meaning' ? answerTextOf(current) : current.word
+  // 选项是英文单词
+  const correct = current.word
   const pool = words.value
     .filter(w => w.id !== current.id)
-    .map(w => (mode === 'meaning' ? answerTextOf(w) : w.word))
+    .map(w => w.word)
     .filter(t => t && t !== correct)
 
   const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 3)

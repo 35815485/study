@@ -1,4 +1,4 @@
--- 单词记忆大师 · Cloudflare D1 数据库结构
+-- 学习平台 · Cloudflare D1 数据库结构
 -- 初始化：
 --   本地  npx wrangler d1 execute vocab-db --local  --file=./schema.sql
 --   线上  npx wrangler d1 execute vocab-db --remote --file=./schema.sql
@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS groups (
   user_id     INTEGER NOT NULL,
   name        TEXT NOT NULL,
   description TEXT,
+  subject     TEXT DEFAULT 'english',
+  category    TEXT DEFAULT 'vocab',
   created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

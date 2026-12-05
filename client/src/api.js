@@ -43,8 +43,15 @@ export const api = {
   setUserRole: (id, role) => request('POST', `/users/${id}/role`, { role }),
 
   // Groups
-  getGroups: () => request('GET', '/groups'),
-  createGroup: (name, description) => request('POST', '/groups', { name, description }),
+  getGroups: (subject, category) => {
+    const qs = new URLSearchParams()
+    if (subject) qs.set('subject', subject)
+    if (category) qs.set('category', category)
+    const q = qs.toString()
+    return request('GET', '/groups' + (q ? '?' + q : ''))
+  },
+  createGroup: (name, description, subject, category) =>
+    request('POST', '/groups', { name, description, subject, category }),
   deleteGroup: (id) => request('DELETE', `/groups/${id}`),
   updateGroup: (id, name, description) => request('PUT', `/groups/${id}`, { name, description }),
 

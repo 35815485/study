@@ -1,47 +1,71 @@
 <template>
   <div class="container">
     <div class="flex justify-between items-center flex-wrap gap-8">
-      <h1>📚 我的词汇组</h1>
-      <div class="flex gap-8 flex-wrap" v-if="isAdmin">
+      <h1>{{ subjectLabel }} · {{ categoryLabel }}</h1>
+      <div class="flex gap-8 flex-wrap" v-if="isAdmin && supported">
         <button class="btn btn-ghost btn-sm" @click="doExport">⚡ 导出备份</button>
         <button class="btn btn-ghost btn-sm" @click="triggerImport">📥 导入 JSON</button>
-        <button class="btn btn-ghost btn-sm" :disabled="filling" @click="fillPhonetics">
+        <button v-if="category === 'vocab'" class="btn btn-ghost btn-sm" :disabled="filling" @click="fillPhonetics">
           {{ filling ? '⏳ 补全中…' : '🔤 立即补全音标' }}
         </button>
         <input ref="fileInput" type="file" accept=".json" style="display:none" @change="handleImport">
         <button class="btn btn-primary btn-sm" @click="showCreate = true">+ 新建分组</button>
       </div>
     </div>
-    <div class="text-light mt-8" v-if="isAdmin && groups.length > 0">💾 词库为共享数据，重新部署会丢失，请定期导出备份。</div>
-    <div class="text-light mt-8" v-else-if="!isAdmin">📖 词库由管理员统一维护，你可以自由学习和复习。</div>
-    <div class="text-light mt-8" v-if="fillProgress">{{ fillProgress }}</div>
 
-    <div class="card mt-24" v-if="groups.length === 0">
-      <p class="text-center text-light">还没有词汇组，创建一个开始吧！</p>
+    <!-- 分类切换 -->
+    <div class="tabs mt-16">
+      <button v-for="c in categories" :key="c.key"
+        class="tab-btn" :class="{ active: c.key === category }"
+        @click="switchCategory(c.key)">
+        {{ c.icon }} {{ c.name }}
+      </button>
     </div>
 
-    <div class="groups-list mt-16">
-      <div v-for="g in groups" :key="g.id" class="card group-item">
-        <div class="group-row">
-          <div class="group-info" @click="$router.push(`/groups/${g.id}/words`)">
-            <div class="group-name">{{ g.name }}</div>
-            <div class="text-light mt-8">{{ g.description || '暂无描述' }} · {{ g.word_count }} 个单词</div>
-          </div>
-          <div class="group-actions" @click.stop>
-            <button class="btn btn-primary btn-sm" @click="$router.push(`/groups/${g.id}/words`)">进入 →</button>
-            <template v-if="isAdmin">
-              <button class="btn btn-ghost btn-sm" @click="editGroup(g)">编辑</button>
-              <button class="btn btn-error btn-sm" @click="deleteGroup(g.id)">删除</button>
-            </template>
+    <div class="text-light mt-8" v-if="isAdmin && supported && groups.length > 0">
+      💾 内容为共享数据，请定期导出备份。
+    </div>
+    <div class="text-light mt-8" v-else-if="!isAdmin && supported">
+      📖 内容由管理员统一维护，你可以自由学习和复习。
+    </div>
+    <div class="text-light mt-8" v-if="fillProgress">{{ fillProgress }}</div>
+
+    <!-- 题库 / 考核 尚未开放 -->
+    <div class="card mt-24 text-center" v-if="!supported">
+      <div style="font-size:2rem">🚧</div>
+      <p class="mt-8"><strong>{{ categoryLabel }}</strong> 正在建设中，敬请期待。</p>
+      <p class="text-light mt-8">目前可用：词汇（闪卡 / 拼写）、知识点（闪卡 / 选择闯关）。</p>
+    </div>
+
+    <template v-else>
+      <div class="card mt-24" v-if="groups.length === 0">
+        <p class="text-center text-light">这个分类下还没有分组{{ isAdmin ? '，创建一个开始吧！' : '，请联系管理员添加内容。' }}</p>
+      </div>
+
+      <div class="groups-list mt-16">
+        <div v-for="g in groups" :key="g.id" class="card group-item">
+          <div class="group-row">
+            <div class="group-info" @click="$router.push(`/groups/${g.id}/words`)">
+              <div class="group-name">{{ g.name }}</div>
+              <div class="text-light mt-8">{{ g.description || '暂无描述' }} · {{ g.word_count }} 个条目</div>
+            </div>
+            <div class="group-actions" @click.stop>
+              <button class="btn btn-primary btn-sm" @click="$router.push(`/groups/${g.id}/words`)">进入 →</button>
+              <template v-if="isAdmin">
+                <button class="btn btn-ghost btn-sm" @click="editGroup(g)">编辑</button>
+                <button class="btn btn-error btn-sm" @click="deleteGroup(g.id)">删除</button>
+              </template>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
 
     <!-- 新建/编辑弹窗 -->
     <div class="modal" v-if="showCreate || editingGroup" @click.self="closeModal">
       <div class="modal-content card">
         <h2>{{ editingGroup ? '编辑分组' : '新建分组' }}</h2>
+        <p class="text-light mt-8" v-if="!editingGroup">归属：{{ subjectLabel }} · {{ categoryLabel }}</p>
         <div class="field mt-16">
           <label>分组名称</label>
           <input v-model="form.name" class="input" placeholder="例如：IGCSE 物理">
@@ -60,11 +84,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { isAdmin } from '../session.js'
+import { CATEGORIES, subjectName, categoryName } from '../subjects.js'
 
+const route = useRoute()
 const router = useRouter()
 const groups = ref([])
 const showCreate = ref(false)
@@ -74,7 +100,19 @@ const fileInput = ref(null)
 const filling = ref(false)
 const fillProgress = ref('')
 
+const categories = CATEGORIES
+const subject = computed(() => route.params.subject || 'english')
+const category = computed(() => route.params.category || 'vocab')
+const subjectLabel = computed(() => subjectName(subject.value))
+const categoryLabel = computed(() => categoryName(category.value))
+const supported = computed(() => ['vocab', 'knowledge'].includes(category.value))
+
+function switchCategory(key) {
+  router.push(`/s/${subject.value}/${key}`)
+}
+
 onMounted(loadGroups)
+watch(() => [route.params.subject, route.params.category], loadGroups)
 
 // ========== 导出 / 导入 ==========
 
@@ -117,7 +155,11 @@ async function handleImport(e) {
 }
 
 async function loadGroups() {
-  groups.value = await api.getGroups()
+  if (!supported.value) {
+    groups.value = []
+    return
+  }
+  groups.value = await api.getGroups(subject.value, category.value)
 }
 
 async function fillPhonetics() {
@@ -157,7 +199,7 @@ async function saveGroup() {
     if (editingGroup.value) {
       await api.updateGroup(editingGroup.value.id, form.value.name, form.value.description)
     } else {
-      await api.createGroup(form.value.name, form.value.description)
+      await api.createGroup(form.value.name, form.value.description, subject.value, category.value)
     }
     closeModal()
     await loadGroups()
@@ -178,6 +220,21 @@ async function deleteGroup(id) {
 </script>
 
 <style scoped>
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-light);
+  transition: all 0.2s;
+}
+.tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+.tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
 .groups-list { display: flex; flex-direction: column; gap: 16px; }
 .group-item { transition: all 0.2s; }
 .group-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
