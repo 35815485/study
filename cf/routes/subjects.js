@@ -90,9 +90,10 @@ router.post('/subjects', requireAuth, requireAdmin, async (c) => {
   if (dup) return c.json({ error: '该阶段下已存在此学科 key' }, 400);
 
   const id = await insert(c.env.DB,
-    'INSERT INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)',
-    [stageKey, key, name, (body && body.icon) || '📘', Number(body && body.sort) || 0]);
-  return c.json({ id, stage_key: stageKey, key, name });
+    'INSERT INTO subjects (stage_key, key, name, icon, sort, syllabus_code) VALUES (?, ?, ?, ?, ?, ?)',
+    [stageKey, key, name, (body && body.icon) || '📘', Number(body && body.sort) || 0,
+      String((body && body.syllabus_code) || '').trim()]);
+  return c.json({ id, stage_key: stageKey, key, name, syllabus_code: String((body && body.syllabus_code) || '') });
 });
 
 // 编辑学科（管理员）
@@ -103,9 +104,10 @@ router.put('/subjects/:id', requireAuth, requireAdmin, async (c) => {
   if (!name) return c.json({ error: '名称不能为空' }, 400);
 
   const meta = await run(c.env.DB,
-    'UPDATE subjects SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort) WHERE id = ?',
+    'UPDATE subjects SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort), syllabus_code = ? WHERE id = ?',
     [name, (body && body.icon) || null,
-      body && body.sort != null ? Number(body.sort) : null, id]);
+      body && body.sort != null ? Number(body.sort) : null,
+      String((body && body.syllabus_code) || '').trim(), id]);
   if (!meta.changes) return c.json({ error: '学科不存在' }, 404);
   return c.json({ ok: true });
 });

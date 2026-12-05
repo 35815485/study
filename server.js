@@ -341,17 +341,19 @@ app.post('/api/subjects', auth, requireAdmin, (req, res) => {
     return res.status(400).json({ error: '阶段不存在' });
   if (queryOne('SELECT id FROM subjects WHERE stage_key = ? AND key = ?', [stageKey, key]))
     return res.status(400).json({ error: '该阶段下已存在此学科 key' });
-  const id = runInsert('INSERT INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)',
-    [stageKey, key, name, req.body.icon || '📘', Number(req.body.sort) || 0]);
-  res.json({ id, stage_key: stageKey, key, name });
+  const id = runInsert('INSERT INTO subjects (stage_key, key, name, icon, sort, syllabus_code) VALUES (?, ?, ?, ?, ?, ?)',
+    [stageKey, key, name, req.body.icon || '📘', Number(req.body.sort) || 0,
+      String(req.body.syllabus_code || '').trim()]);
+  res.json({ id, stage_key: stageKey, key, name, syllabus_code: String(req.body.syllabus_code || '').trim() });
 });
 
 app.put('/api/subjects/:id', auth, requireAdmin, (req, res) => {
   const name = String(req.body.name || '').trim();
   if (!name) return res.status(400).json({ error: '名称不能为空' });
   const cnt = runCheck(
-    'UPDATE subjects SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort) WHERE id = ?',
-    [name, req.body.icon || null, req.body.sort != null ? Number(req.body.sort) : null, req.params.id]);
+    'UPDATE subjects SET name = ?, icon = COALESCE(?, icon), sort = COALESCE(?, sort), syllabus_code = ? WHERE id = ?',
+    [name, req.body.icon || null, req.body.sort != null ? Number(req.body.sort) : null,
+      String(req.body.syllabus_code || '').trim(), req.params.id]);
   if (cnt === 0) return res.status(404).json({ error: '学科不存在' });
   res.json({ ok: true });
 });
@@ -447,6 +449,7 @@ app.get('/api/groups/:id/words', auth, (req, res) => {
 app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
   const groupId = req.params.id;
   const { text } = req.body;
+  const kind = req.body.kind || 'vocab';
   const group = queryOne('SELECT * FROM groups WHERE id = ?', [groupId]);
   if (!group) return res.status(404).json({ error: '分组不存在' });
   if (!text) return res.status(400).json({ error: '内容不能为空' });
@@ -479,8 +482,8 @@ app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
       if (seen.has(lower)) { skipped++; continue; }
       seen.add(lower);
 
-      const wordId = runInsert('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)',
-        [groupId, word, englishDef, chineseDef]);
+      const wordId = runInsert('INSERT INTO words (group_id, word, english_def, chinese_def, kind) VALUES (?, ?, ?, ?, ?)',
+        [groupId, word, englishDef, chineseDef, kind]);
       run('INSERT OR IGNORE INTO learning_records (user_id, word_id) VALUES (?, ?)', [req.userId, wordId]);
       success++;
     } catch (e) {
@@ -497,12 +500,17 @@ app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
 app.post('/api/groups/:id/words', auth, requireAdmin, (req, res) => {
   const groupId = req.params.id;
   const { word, englishDef, chineseDef } = req.body;
+  const kind = req.body.kind || 'vocab';
+  const code = req.body.code || '';
+  const theme = req.body.theme || '';
+  const tier = req.body.tier || '';
+  const isSyllabus = req.body.isSyllabus ? 1 : 0;
   const group = queryOne('SELECT * FROM groups WHERE id = ?', [groupId]);
   if (!group) return res.status(404).json({ error: '分组不存在' });
   if (!word) return res.status(400).json({ error: '单词不能为空' });
 
-  const id = runInsert('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)',
-    [groupId, word, englishDef || '', chineseDef || '']);
+  const id = runInsert('INSERT INTO words (group_id, word, english_def, chinese_def, kind, code, theme, tier, is_syllabus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [groupId, word, englishDef || '', chineseDef || '', kind, code, theme, tier, isSyllabus]);
   run('INSERT OR IGNORE INTO learning_records (user_id, word_id) VALUES (?, ?)', [req.userId, id]);
   fillPhoneticsAsync([{ id, word }]);
   res.json({ id, word, englishDef, chineseDef });
@@ -510,10 +518,15 @@ app.post('/api/groups/:id/words', auth, requireAdmin, (req, res) => {
 
 app.put('/api/words/:id', auth, requireAdmin, (req, res) => {
   const { word, englishDef, chineseDef } = req.body;
+  const kind = req.body.kind || 'vocab';
+  const code = req.body.code || '';
+  const theme = req.body.theme || '';
+  const tier = req.body.tier || '';
+  const isSyllabus = req.body.isSyllabus ? 1 : 0;
   const w = queryOne('SELECT * FROM words WHERE id = ?', [req.params.id]);
   if (!w) return res.status(404).json({ error: '词汇不存在' });
-  run('UPDATE words SET word=?, english_def=?, chinese_def=?, us_phone=?, uk_phone=? WHERE id=?',
-    [word, englishDef, chineseDef, '', '', req.params.id]);
+  run('UPDATE words SET word=?, english_def=?, chinese_def=?, kind=?, code=?, theme=?, tier=?, is_syllabus=?, us_phone=?, uk_phone=? WHERE id=?',
+    [word, englishDef, chineseDef, kind, code, theme, tier, isSyllabus, '', '', req.params.id]);
   if (word && word.toLowerCase() !== String(w.word).toLowerCase()) {
     fillPhoneticsAsync([{ id: Number(req.params.id), word }]);
   }
@@ -526,6 +539,66 @@ app.delete('/api/words/:id', auth, requireAdmin, (req, res) => {
   run('DELETE FROM learning_records WHERE word_id = ?', [req.params.id]);
   run('DELETE FROM words WHERE id = ?', [req.params.id]);
   res.json({ ok: true });
+});
+
+// ============== 大纲自动导入（按学科 syllabus_code，不依赖当前分组） ==============
+// body: { subject_id 或 stage_key+subject_key, items: [{term, english_def, chinese_def, code, theme, tier}] }
+app.post('/api/syllabus/import', auth, requireAdmin, (req, res) => {
+  const body = req.body || {};
+  let subject = null;
+  if (body.subject_id) {
+    subject = queryOne('SELECT * FROM subjects WHERE id = ?', [body.subject_id]);
+  } else if (body.stage_key && body.subject_key) {
+    subject = queryOne('SELECT * FROM subjects WHERE stage_key = ? AND key = ?',
+      [body.stage_key, body.subject_key]);
+  }
+  if (!subject) return res.status(404).json({ error: '学科不存在' });
+  if (!subject.syllabus_code) return res.status(400).json({ error: '该学科未配置学科代码' });
+
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (!items.length) return res.status(400).json({ error: '缺少大纲数据（items）' });
+  const category = body.category === 'vocab' ? 'vocab' : 'knowledge';
+
+  // 自动建（或取）大纲分组（知识点 / 大纲词汇）
+  let grp = queryOne(
+    `SELECT * FROM groups WHERE stage=? AND subject=? AND category=? AND name LIKE '大纲%' ORDER BY id LIMIT 1`,
+    [subject.stage_key, subject.key, category]);
+  let groupId;
+  if (grp) {
+    groupId = grp.id;
+  } else {
+    const catName = category === 'knowledge' ? '知识点' : '大纲词汇';
+    const name = `大纲${subject.name}${subject.syllabus_code ? ' ' + subject.syllabus_code : ''}·${catName}`;
+    groupId = runInsert(
+      'INSERT INTO groups (user_id, name, description, stage, subject, category) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.userId, name, '来自 Cambridge 大纲自动导入', subject.stage_key, subject.key, category]);
+  }
+
+  // 去重 key：word 小写 + 层级（tier），同标题 Core/Extended 各保留一条
+  const seen = new Set(
+    query('SELECT LOWER(word) AS w, LOWER(COALESCE(tier,\'\')) AS t FROM words WHERE group_id = ?', [groupId])
+      .map(r => r.w + '|' + r.t));
+  let inserted = 0, skipped = 0;
+  for (const it of items) {
+    const term = String(it.term || it.word || '').trim();
+    const en = String(it.english_def || '').trim();
+    const cn = String(it.chinese_def || '').trim();
+    const tier = String(it.tier || '').trim();
+    if (!term || !en) continue;
+    const lower = term.toLowerCase() + '|' + tier.toLowerCase();
+    if (seen.has(lower)) { skipped++; continue; }
+    seen.add(lower);
+    runInsert(
+      `INSERT INTO words (group_id, word, english_def, chinese_def, kind, code, theme, tier, is_syllabus)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      [groupId, term, en, cn, category, it.code || '', it.theme || '', it.tier || '']);
+    inserted++;
+  }
+  // 为当前账号补齐学习记录
+  run('INSERT OR IGNORE INTO learning_records (user_id, word_id) SELECT ?, id FROM words WHERE group_id = ?',
+    [req.userId, groupId]);
+
+  res.json({ ok: true, group_id: groupId, inserted, skipped });
 });
 
 // ============== 学习/复习 ==============

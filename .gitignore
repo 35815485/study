@@ -6,6 +6,9 @@ client/node_modules/
 public/
 dist/
 
+# client/public 是 vite 静态资源目录（含 Cloudflare _routes.json 与 syllabus 数据），需提交
+!client/public/
+
 # 本地数据与临时文件
 data/
 *.db

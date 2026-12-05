@@ -201,11 +201,13 @@ router.get('/groups/:id/words', requireAuth, async (c) => {
   return c.json(words);
 });
 
-// 批量导入词汇，格式：word@english_def<br>chinese_def
+// 批量导入词条，格式：term@english_def<br>chinese_def
+// 知识点(kind=knowledge)可追加：第4段@code@theme@tier（大纲编号/主题/分层）
 router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => {
   const groupId = c.req.param('id');
   const body = await c.req.json().catch(() => ({}));
   const text = body && body.text;
+  const kind = (body && body.kind) || 'vocab';
 
   const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
   if (!group) return c.json({ error: '分组不存在' }, 404);
@@ -216,7 +218,7 @@ router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => 
   let failed = 0;
   let skipped = 0;
 
-  // 组内去重：同一单词（忽略大小写）重复导入时跳过，避免条目翻倍
+  // 组内去重：同一术语（忽略大小写）重复导入时跳过，避免条目翻倍
   const existing = await all(c.env.DB,
     'SELECT LOWER(word) AS w FROM words WHERE group_id = ?', [groupId]);
   const seen = new Set(existing.map(r => r.w));
@@ -244,8 +246,8 @@ router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => 
     seen.add(lower);
 
     statements.push(c.env.DB
-      .prepare('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)')
-      .bind(groupId, word, englishDef, chineseDef));
+      .prepare('INSERT INTO words (group_id, word, english_def, chinese_def, kind) VALUES (?, ?, ?, ?, ?)')
+      .bind(groupId, word, englishDef, chineseDef, kind));
   }
 
   if (statements.length > 0) {
@@ -267,21 +269,26 @@ router.post('/groups/:id/words', requireAuth, requireAdmin, async (c) => {
   const word = body && body.word;
   const englishDef = body && body.englishDef;
   const chineseDef = body && body.chineseDef;
+  const kind = (body && body.kind) || 'vocab';
+  const code = (body && body.code) || '';
+  const theme = (body && body.theme) || '';
+  const tier = (body && body.tier) || '';
+  const isSyllabus = (body && body.isSyllabus) ? 1 : 0;
 
   const group = await first(c.env.DB, 'SELECT * FROM groups WHERE id = ?', [groupId]);
   if (!group) return c.json({ error: '分组不存在' }, 404);
   if (!word) return c.json({ error: '单词不能为空' }, 400);
 
   const id = await insert(c.env.DB,
-    'INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)',
-    [groupId, word, englishDef || '', chineseDef || '']);
+    'INSERT INTO words (group_id, word, english_def, chinese_def, kind, code, theme, tier, is_syllabus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [groupId, word, englishDef || '', chineseDef || '', kind, code, theme, tier, isSyllabus]);
   await run(c.env.DB,
     'INSERT OR IGNORE INTO learning_records (user_id, word_id) VALUES (?, ?)',
     [c.get('userId'), id]);
 
   fillPhoneticForWord(c.env.DB, execCtx(c), id, word);
 
-  return c.json({ id, word, englishDef, chineseDef });
+  return c.json({ id, word, englishDef, chineseDef, kind, code, theme, tier, is_syllabus: isSyllabus });
 });
 
 router.put('/words/:id', requireAuth, requireAdmin, async (c) => {
@@ -290,6 +297,11 @@ router.put('/words/:id', requireAuth, requireAdmin, async (c) => {
   const word = body && body.word;
   const englishDef = body && body.englishDef;
   const chineseDef = body && body.chineseDef;
+  const kind = (body && body.kind) || 'vocab';
+  const code = (body && body.code) || '';
+  const theme = (body && body.theme) || '';
+  const tier = (body && body.tier) || '';
+  const isSyllabus = (body && body.isSyllabus) ? 1 : 0;
 
   const w = await first(c.env.DB, 'SELECT * FROM words WHERE id = ?', [id]);
   if (!w) return c.json({ error: '词汇不存在' }, 404);
@@ -298,13 +310,13 @@ router.put('/words/:id', requireAuth, requireAdmin, async (c) => {
   const wordChanged = word && String(word).toLowerCase() !== String(w.word).toLowerCase();
   if (wordChanged) {
     await run(c.env.DB,
-      'UPDATE words SET word=?, english_def=?, chinese_def=?, us_phone=?, uk_phone=? WHERE id=?',
-      [word, englishDef, chineseDef, '', '', id]);
+      'UPDATE words SET word=?, english_def=?, chinese_def=?, kind=?, code=?, theme=?, tier=?, is_syllabus=?, us_phone=?, uk_phone=? WHERE id=?',
+      [word, englishDef, chineseDef, kind, code, theme, tier, isSyllabus, '', '', id]);
     fillPhoneticForWord(c.env.DB, execCtx(c), Number(id), word);
   } else {
     await run(c.env.DB,
-      'UPDATE words SET word=?, english_def=?, chinese_def=? WHERE id=?',
-      [word, englishDef, chineseDef, id]);
+      'UPDATE words SET word=?, english_def=?, chinese_def=?, kind=?, code=?, theme=?, tier=?, is_syllabus=? WHERE id=?',
+      [word, englishDef, chineseDef, kind, code, theme, tier, isSyllabus, id]);
   }
   return c.json({ ok: true });
 });
@@ -316,6 +328,92 @@ router.delete('/words/:id', requireAuth, requireAdmin, async (c) => {
   await run(c.env.DB, 'DELETE FROM learning_records WHERE word_id = ?', [c.req.param('id')]);
   await run(c.env.DB, 'DELETE FROM words WHERE id = ?', [c.req.param('id')]);
   return c.json({ ok: true });
+});
+
+// ============== 大纲自动导入（按学科 syllabus_code 定位，不依赖当前打开的分组） ==============
+// 需求：导入到「学科代码对应的分组」，不一定打开；自动建组 + 写数据
+
+// 依据学科 syllabus_code 查已建的大纲分组（知识点/词汇各一个）
+async function findSyllabusGroups(c, subjectId, stage, subject) {
+  const groups = await all(c.env.DB, `
+    SELECT * FROM groups WHERE stage = ? AND subject = ? AND category IN ('knowledge','vocab')
+    AND name LIKE '大纲%' ORDER BY id ASC
+  `, [stage, subject]);
+  return groups;
+}
+
+// 自动建（或取）大纲分组（category=knowledge/vocab）
+async function ensureSyllabusGroup(c, subjectId, stage, subject, subjectName, code, category, icon) {
+  const rows = await all(c.env.DB, `
+    SELECT * FROM groups WHERE stage = ? AND subject = ? AND category = ? AND name LIKE '大纲%'
+    ORDER BY id ASC LIMIT 1
+  `, [stage, subject, category]);
+  if (rows.length) return rows[0].id;
+
+  const catName = category === 'knowledge' ? '知识点' : '大纲词汇';
+  const name = `大纲${subjectName}${code ? ' ' + code : ''}·${catName}`;
+  const id = await insert(c.env.DB,
+    'INSERT INTO groups (user_id, name, description, stage, subject, category) VALUES (?, ?, ?, ?, ?, ?)',
+    [c.get('userId'), name, '来自 Cambridge 大纲自动导入', stage, subject, category]);
+  return id;
+}
+
+// POST /api/syllabus/import  body: { subject_id, items, category }
+// 依据学科 syllabus_code 定位，自动建组；不依赖当前打开的分组
+router.post('/syllabus/import', requireAuth, requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const subjectId = body && body.subject_id;
+  let subject = null;
+  if (subjectId) {
+    subject = await first(c.env.DB, 'SELECT * FROM subjects WHERE id = ?', [subjectId]);
+  } else if (body && body.stage_key && body.subject_key) {
+    subject = await first(c.env.DB,
+      'SELECT * FROM subjects WHERE stage_key = ? AND key = ?',
+      [body.stage_key, body.subject_key]);
+  }
+  if (!subject) return c.json({ error: '学科不存在' }, 404);
+  if (!subject.syllabus_code) return c.json({ error: '该学科未配置学科代码' }, 400);
+
+  const items = (body && body.items) || [];
+  if (!Array.isArray(items) || !items.length) {
+    return c.json({ error: '缺少大纲数据（items）' }, 400);
+  }
+  const category = (body && body.category) === 'vocab' ? 'vocab' : 'knowledge';
+
+  const groupId = await ensureSyllabusGroup(
+    c, subject.id, subject.stage_key, subject.key, subject.name,
+    subject.syllabus_code, category, category === 'knowledge' ? '📘' : '📖');
+
+  const stmts = [];
+  let inserted = 0;
+  let skipped = 0;
+  const existing = await all(c.env.DB,
+    'SELECT LOWER(word) AS w, LOWER(COALESCE(tier,\'\')) AS t FROM words WHERE group_id = ?', [groupId]);
+  const seen = new Set(existing.map(r => r.w + '|' + r.t));
+
+  for (const it of items) {
+    const term = (it.term || it.word || '').trim();
+    const en = (it.english_def || '').trim();
+    const cn = (it.chinese_def || '').trim();
+    const tier = (it.tier || '').trim();
+    if (!term || !en) continue;
+    const lower = term.toLowerCase() + '|' + tier.toLowerCase();
+    if (seen.has(lower)) { skipped++; continue; }
+    seen.add(lower);
+    stmts.push(c.env.DB.prepare(
+      `INSERT INTO words (group_id, word, english_def, chinese_def, kind, code, theme, tier, is_syllabus)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+    ).bind(groupId, term, en, cn, category, it.code || '', it.theme || '', it.tier || ''));
+    inserted++;
+  }
+  if (stmts.length) {
+    await batch(c.env.DB, stmts);
+    await run(c.env.DB,
+      'INSERT OR IGNORE INTO learning_records (user_id, word_id) SELECT ?, id FROM words WHERE group_id = ?',
+      [c.get('userId'), groupId]);
+  }
+
+  return c.json({ ok: true, group_id: groupId, inserted, skipped });
 });
 
 export default router;

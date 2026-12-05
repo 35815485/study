@@ -19,6 +19,9 @@ const STATEMENTS = [
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`,
+  // 词条表：词汇(kind='vocab')与知识点(kind='knowledge')统一存储
+  // word=术语/知识点名，english_def=英文原文，chinese_def=中文翻译
+  // code/theme/tier=大纲编号/主题/分层(仅知识点)，is_syllabus=大纲来源标记
   `CREATE TABLE IF NOT EXISTS words (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id    INTEGER NOT NULL,
@@ -27,6 +30,11 @@ const STATEMENTS = [
     chinese_def TEXT NOT NULL,
     us_phone    TEXT DEFAULT '',
     uk_phone    TEXT DEFAULT '',
+    kind        TEXT DEFAULT 'vocab',
+    code        TEXT DEFAULT '',
+    theme       TEXT DEFAULT '',
+    tier        TEXT DEFAULT '',
+    is_syllabus INTEGER DEFAULT 0,
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
   )`,
@@ -88,6 +96,7 @@ const STATEMENTS = [
     name      TEXT NOT NULL,
     icon      TEXT DEFAULT '📘',
     sort      INTEGER DEFAULT 0,
+    syllabus_code TEXT DEFAULT '',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(stage_key, key)
   )`,
@@ -154,6 +163,28 @@ async function ensureGroupColumns(db) {
   if (stmts.length) await db.batch(stmts);
 }
 
+// 老库平滑迁移：words 新增 kind/code/theme/tier/is_syllabus 列
+async function ensureWordColumns(db) {
+  const res = await db.prepare('PRAGMA table_info(words)').all();
+  const cols = (res.results || []).map(r => r.name);
+  const stmts = [];
+  if (!cols.includes('kind')) stmts.push(db.prepare("ALTER TABLE words ADD COLUMN kind TEXT DEFAULT 'vocab'"));
+  if (!cols.includes('code')) stmts.push(db.prepare("ALTER TABLE words ADD COLUMN code TEXT DEFAULT ''"));
+  if (!cols.includes('theme')) stmts.push(db.prepare("ALTER TABLE words ADD COLUMN theme TEXT DEFAULT ''"));
+  if (!cols.includes('tier')) stmts.push(db.prepare("ALTER TABLE words ADD COLUMN tier TEXT DEFAULT ''"));
+  if (!cols.includes('is_syllabus')) stmts.push(db.prepare("ALTER TABLE words ADD COLUMN is_syllabus INTEGER DEFAULT 0"));
+  if (stmts.length) await db.batch(stmts);
+}
+
+// 老库平滑迁移：subjects 新增 syllabus_code 列
+async function ensureSubjectColumns(db) {
+  const res = await db.prepare('PRAGMA table_info(subjects)').all();
+  const cols = (res.results || []).map(r => r.name);
+  if (!cols.includes('syllabus_code')) {
+    await db.prepare("ALTER TABLE subjects ADD COLUMN syllabus_code TEXT DEFAULT ''").run();
+  }
+}
+
 // 一次性迁移：原「英文(english)」学科并入「IGCSE 英语(igcse)」
 // 用 app_meta 记录标记，避免每次冷启动重复执行
 async function migrateEnglishToIgcse(db) {
@@ -186,17 +217,17 @@ const STAGES_SEED = [
 ];
 const SUBJECTS_SEED = {
   igcse: [
-    ['english', '英语', '📖', 1], ['math', '数学', '📐', 2], ['physics', '物理', '⚛️', 3],
-    ['chemistry', '化学', '🧪', 4], ['biology', '生物', '🧬', 5],
-    ['geography', '地理', '🌏', 6], ['social', '社会', '🏛️', 7]
+    ['english', '英语', '📖', 1, ''], ['math', '数学', '📐', 2, '0580'], ['physics', '物理', '⚛️', 3, ''],
+    ['chemistry', '化学', '🧪', 4, ''], ['biology', '生物', '🧬', 5, ''],
+    ['geography', '地理', '🌏', 6, ''], ['social', '社会', '🏛️', 7, '']
   ],
   as: [
-    ['math', '数学', '📐', 1], ['physics', '物理', '⚛️', 2],
-    ['chemistry', '化学', '🧪', 3], ['biology', '生物', '🧬', 4]
+    ['math', '数学', '📐', 1, '9709'], ['physics', '物理', '⚛️', 2, ''],
+    ['chemistry', '化学', '🧪', 3, ''], ['biology', '生物', '🧬', 4, '']
   ],
   a2: [
-    ['further-math', '进阶数学', '🧮', 1], ['further-physics', '进阶物理', '🔬', 2],
-    ['further-chemistry', '进阶化学', '⚗️', 3]
+    ['further-math', '进阶数学', '🧮', 1, ''], ['further-physics', '进阶物理', '🔬', 2, ''],
+    ['further-chemistry', '进阶化学', '⚗️', 3, '']
   ]
 };
 
@@ -212,10 +243,10 @@ async function seedStagesSubjects(db) {
     ).bind(s.key, s.name, s.icon, s.sort));
   }
   for (const [stageKey, list] of Object.entries(SUBJECTS_SEED)) {
-    for (const [key, name, icon, sort] of list) {
+    for (const [key, name, icon, sort, code] of list) {
       stmts.push(db.prepare(
-        'INSERT OR IGNORE INTO subjects (stage_key, key, name, icon, sort) VALUES (?, ?, ?, ?, ?)'
-      ).bind(stageKey, key, name, icon, sort));
+        'INSERT OR IGNORE INTO subjects (stage_key, key, name, icon, sort, syllabus_code) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(stageKey, key, name, icon, sort, code || ''));
     }
   }
   if (stmts.length) await db.batch(stmts);
@@ -228,6 +259,8 @@ export async function ensureSchema(db) {
   if (pending) return pending;
   pending = db.batch(STATEMENTS.map(sql => db.prepare(sql)))
     .then(() => ensureGroupColumns(db))
+    .then(() => ensureWordColumns(db))
+    .then(() => ensureSubjectColumns(db))
     .then(() => migrateEnglishToIgcse(db))
     .then(() => seedStagesSubjects(db))
     .then(() => migrateIgcseIcon(db))

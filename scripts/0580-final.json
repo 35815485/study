@@ -1,0 +1,1862 @@
+{
+  "code": "0580",
+  "subject": "math",
+  "items": [
+    {
+      "code": "C1.1",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Types of number",
+      "content_en": "Identify and use:\n• natural numbers\n• integers (positive, zero and negative)\n• prime numbers\n• square numbers\n• cube numbers\n• common factors\n• common multiples\n• rational and irrational numbers\n• reciprocals.\nExample tasks include:\n• convert between numbers and words, e.g.\nsix billion is 6 000 000 000\n10 007 is ten thousand and seven\n• express 72 as a product of its prime factors\n• find the highest common factor (HCF) of two\nnumbers\n• find the lowest common multiple (LCM) of two\nnumbers.",
+      "terms": [
+        "natural numbers",
+        "integers (positive, zero and negative)",
+        "prime numbers",
+        "square numbers",
+        "cube numbers",
+        "common factors",
+        "common multiples",
+        "rational and irrational numbers",
+        "numbers"
+      ],
+      "content_cn": "识别和使用：\n• 自然数\n• 整数（正数、零和负数）\n• 素数\n• 平方数\n• 立方数\n• 公因数\n• 公倍数\n• 有理数和无理数\n• 倒数。\n示例任务包括：\n• 在数字和文字之间进行转换，例如：\n六十亿是6 000 000 000\n10 007是一万零七\n• 将72表示为其质因数的乘积\n• 求两个数的最大公因数（HCF）\n最大公因数\n• 求出两个数的最小公倍数（LCM）\n最小公倍数（LCM）。"
+    },
+    {
+      "code": "C1.2",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Sets",
+      "content_en": "Understand and use set language, notation and\nVenn diagrams to describe sets.\nVenn diagrams are limited to two sets.\nThe following set notation will be used:\n• n(A) \tNumber of elements in set A\n• A′ \tComplement of set A\n• Universal set\n• A ∪ B \tUnion of A and B\n• A ∩ B \tIntersection of A and B.\nExample definition of sets:\nA = {x: x is a natural number}\nB = {a, b, c, …}\nC = {x: a ⩽ x ⩽ b}.",
+      "terms": [
+        "Universal set"
+      ],
+      "content_cn": "理解并使用集合语言、符号和\n使用文恩图来描述集合。\n文恩图仅限于两个集合。\n将使用以下集合符号：\n• n(A) \t集合A中的元素个数\n• A′ \t集合A的补集\n• 全集\n• A ∪ B \tA 和 B 的并集\n• A ∩ B \tA 和 B 的交集。\n集合的定义示例：\nA = {x: x 是自然数}\nB = {a, b, c, …}\nC = {x: a ⩽ x ⩽ b}。"
+    },
+    {
+      "code": "C1.3",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Powers and roots",
+      "content_en": "Calculate with the following:\n• squares\n• square roots\n• cubes\n• cube roots\n• other powers and roots of numbers.\nIncludes recall of squares and their corresponding\nroots from 1 to 15, and recall of cubes and their\ncorresponding roots of 1, 2, 3, 4, 5 and 10, e.g.:\n• Write down the value of \t169 .\n• Work out 5 \t82 \t3\n# \t.",
+      "terms": [
+        "squares",
+        "square roots",
+        "cubes",
+        "cube roots"
+      ],
+      "content_cn": "使用以下内容进行计算：\n• 平方\n• 平方根\n• 立方\n• 立方根\n• 数的其他幂和根。\n包括记忆 1 到 15 的平方及其对应的\n平方根，以及回忆 1、2、3、4、5 和 10 的立方和它们的\n1、2、3、4、5和10的对应开方，例如：\n• 写出 \t169 的值。\n• 计算 5 \t82 \t3\n# \t."
+    },
+    {
+      "code": "C1.4",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Fractions, decimals and percentages",
+      "content_en": "1 Use the language and notation of the following in\nappropriate contexts:\n• proper fractions\n• improper fractions\n• mixed numbers\n• decimals\n• percentages.\n2 Recognise equivalence and convert between\nthese forms.\nCandidates are expected to be able to write\nfractions in their simplest form.\nCandidates are not expected to use recurring\ndecimal notation.\nCandidates are not expected to demonstrate the\nconversion of a recurring decimal to a fraction and\nvice versa.",
+      "terms": [
+        "proper fractions",
+        "improper fractions",
+        "mixed numbers",
+        "decimals"
+      ],
+      "content_cn": "1 在适当的语境中使用以下术语和符号：\n适当的语境：\n• 真分数\n• 带分数\n• 带分数\n• 小数\n• 百分比。\n2 识别等值并进行\n这些形式之间进行转换。\n考生应能够以最简形式\n分数写成最简形式。\n不要求考生使用循环\n循环小数表示法。\n不要求考生展示\n将循环小数转换为分数以及\n反之亦然。"
+    },
+    {
+      "code": "C1.5",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Ordering",
+      "content_en": "Order quantities by magnitude and demonstrate\nfamiliarity with the symbols =, ≠, >, < , ⩾ and ⩽ .",
+      "terms": [],
+      "content_cn": "按大小顺序排列数量，并展示\n熟悉符号=、≠、>、<、⩾和⩽。"
+    },
+    {
+      "code": "C1.6",
+      "theme": "Number",
+      "tier": "core",
+      "title": "The four operations",
+      "content_en": "Use the four operations for calculations with\nintegers, fractions and decimals, including correct\nordering of operations and use of brackets.\nIncludes:\n• negative numbers\n• improper fractions\n• mixed numbers\n• practical situations, e.g. temperature changes.",
+      "terms": [
+        "negative numbers",
+        "improper fractions",
+        "mixed numbers"
+      ],
+      "content_cn": "使用四则运算进行计算，涉及\n整数、分数和小数进行运算，包括正确的\n运算顺序和括号的使用。\n包括：\n• 负数\n• 带分数\n• 带分数\n• 实际情况，例如温度变化。"
+    },
+    {
+      "code": "C1.7",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Indices I",
+      "content_en": "1 Understand and use indices (positive, zero and\nnegative integers).\n2 Understand and use the rules of indices.\ne.g. find the value of 7 –2.\ne.g. find the value of 2–3 × 24, (23)2, 23 ÷ 24.",
+      "terms": [],
+      "content_cn": "1 理解和使用指数（正整数、零和\n负整数）。\n2 理解并使用指数的法则。\n例如，求 7 –2 的值。\n例如，求出 2–3 × 24、(23)2、23 ÷ 24 的值。"
+    },
+    {
+      "code": "C1.8",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Standard form",
+      "content_en": "1 Use the standard form A × 10n where n is a\npositive or negative integer and 1 ⩽ A < 10.\n2 Convert numbers into and out of standard form.\n3 Calculate with values in standard form. \tCore candidates are expected to calculate with\nstandard form only on Paper 3.",
+      "terms": [],
+      "content_cn": "1 使用标准形式 A × 10n，其中 n 是一个\n正整数或负整数，且 1 ⩽ A < 10。\n2 将数字转换为科学计数法形式，并将科学计数法形式的数字转换为普通形式。\n3 使用科学计数法表示的值进行计算。 \t核心考生应仅在试卷3中\n仅在试卷3中使用科学计数法进行计算。"
+    },
+    {
+      "code": "C1.9",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Estimation",
+      "content_en": "1 Round values to a specified degree of accuracy.\n2 Make estimates for calculations involving\nnumbers, quantities and measurements.\n3 Round answers to a reasonable degree of\naccuracy in the context of a given problem.\nIncludes decimal places and significant figures.\ne.g. write 5764 correct to the nearest thousand.\ne.g. by writing each number correct to 1 significant\nfigure, estimate the value of . \t.\n.\n9 79 \t0 765\n41 3\n# .",
+      "terms": [],
+      "content_cn": "1 将数值四舍五入到指定的精度。\n2 对涉及数字、数量和测量的计算进行估算。\n数字、数量和测量值的计算。\n3 将答案四舍五入到\n合理的精度。\n包括小数位数和有效数字。\n例如，将5764四舍五入到最接近的千位。\n例如，将每个数字四舍五入到 1 个有效数字，\n位数，估算 . \t. 的值。\n.\n9 79 \t0 765\n41 3\n# ."
+    },
+    {
+      "code": "C1.10",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Limits of accuracy",
+      "content_en": "Give upper and lower bounds for data rounded to a\nspecified accuracy.\ne.g. write down the upper bound of a length\nmeasured correct to the nearest metre.\nCandidates are not expected to find the bounds\nof the results of calculations which have used data\nrounded to a specified accuracy.",
+      "terms": [],
+      "content_cn": "给出四舍五入到指定精度的数据的上界和下界。\n指定精度的上限和下限。\n例如，写出长度的上界，\n四舍五入到最接近的整数米。\n不要求考生找出\n使用四舍五入到指定精度的\n四舍五入到指定精度的计算结果的界限。"
+    },
+    {
+      "code": "C1.11",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Ratio and proportion",
+      "content_en": "Understand and use ratio and proportion to:\n• give ratios in their simplest form\n• divide a quantity in a given ratio\n• use proportional reasoning and ratios in\ncontext.\ne.g. 20 : 30 : 40 in its simplest form is 2 : 3 : 4.\ne.g. adapt recipes; use map scales; determine best\nvalue.",
+      "terms": [
+        "give ratios in their simplest form",
+        "divide a quantity in a given ratio"
+      ],
+      "content_cn": "理解并使用比率和比例来：\n• 以最简形式给出比值\n• 按给定比率将一个量进行分割\n• 在上下文中运用比例推理和\n比例。\n例如，20 : 30 : 40 的最简形式是 2 : 3 : 4。\n例如，调整食谱；使用地图比例尺；确定最划算的\n性价比。"
+    },
+    {
+      "code": "C1.12",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Rates",
+      "content_en": "1 Use common measures of rate.\n2 Apply other measures of rate.\n3 Solve problems involving average speed.\ne.g. calculate with:\n• hourly rates of pay\n• exchange rates between currencies\n• flow rates\n• fuel consumption.\ne.g. calculate with:\n• pressure\n• density\n• population density.\nRequired formulas will be given in the question.\nKnowledge of speed/distance/time formula is\nrequired.\ne.g. A cyclist travels 45 km in 3 hours 45 minutes.\nWhat is their average speed?\nNotation used will be, e.g. m/s (metres per second),\ng/cm3 (grams per cubic centimetre).",
+      "terms": [
+        "hourly rates of pay",
+        "exchange rates between currencies",
+        "flow rates",
+        "pressure",
+        "density"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C1.13",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Percentages",
+      "content_en": "1 Calculate a given percentage of a quantity.\n2 Express one quantity as a percentage of another.\n3 Calculate percentage increase or decrease.\n4 Calculate with simple and compound interest. \tFormulas are not given.\nPercentage calculations may include:\n• deposit\n• discount\n• profit and loss (as an amount or a percentage)\n• earnings\n• percentages over 100%.",
+      "terms": [
+        "deposit",
+        "discount",
+        "earnings"
+      ],
+      "content_cn": "1 计算一个数量的给定百分比。\n2 将一个量表示为另一个量的百分比。\n3 计算百分比的增加或减少。\n4 计算单利和复利。 \t不提供公式。\n百分比计算可能包括：\n• 存款\n• 折扣\n• 损益（以金额或百分比表示）\n• 收益\n• 超过100%的百分比。"
+    },
+    {
+      "code": "C1.14",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Using a calculator",
+      "content_en": "1 Use a calculator efficiently.\n2 Enter values appropriately on a calculator.\n3 Interpret the calculator display appropriately.\ne.g. know not to round values within a calculation\nand to only round the final answer.\ne.g. enter 2 hours 30 minutes as 2.5 hours or\n2° 30’ 0’’.\ne.g. in money 4.8 means $4.80; in time 3.25 means\n3 hours 15 minutes.",
+      "terms": [],
+      "content_cn": "1 高效使用计算器。\n2 在计算器上正确输入数值。\n3 正确解读计算器的显示结果。\n例如，知道不要对计算中的数值进行四舍五入，\n并且只对最终答案进行四舍五入。\n例如，将 2 小时 30 分钟输入为 2.5 小时或\n2° 30’ 0’’。\n例如，在金额中，4.8 表示 $4.80；在时间中，3.25 表示\n3小时15分钟。"
+    },
+    {
+      "code": "C1.15",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Time",
+      "content_en": "1 Calculate with time: seconds (s), minutes (min),\nhours (h), days, weeks, months, years, including\nthe relationship between units.\n2 Calculate times in terms of the 24-hour and\n12-hour clock.\n3 Read clocks and timetables.\n1 year = 365 days.\nIn the 24-hour clock, for example, 3.15 a.m. will be\ndenoted by 03 15 and 3.15 p.m. by 15 15.\nIncludes problems involving time zones, local times\nand time differences.",
+      "terms": [],
+      "content_cn": "1 时间计算：秒（s）、分钟（min）、\n小时（h）、天、周、月、年，包括\n单位之间的关系。\n2 以24小时制和\n12小时制计算时间。\n3 看懂钟表和时间表。\n1年 = 365天。\n例如，在24小时制中，凌晨3点15分将表示为\n表示为03 15，下午3:15表示为15 15。\n包括涉及时区、当地时间和时差的问题。\n和时差的问题。"
+    },
+    {
+      "code": "C1.16",
+      "theme": "Number",
+      "tier": "core",
+      "title": "Money",
+      "content_en": "1 Calculate with money.\n2 Convert from one currency to another.\n2 \tAlgebra and graphs",
+      "terms": [],
+      "content_cn": "1 进行货币计算。\n2 将一种货币转换为另一种货币。\n2 \t代数和图形"
+    },
+    {
+      "code": "C2.1",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Introduction to algebra",
+      "content_en": "1 Know that letters can be used to represent\ngeneralised numbers.\n2 Substitute numbers into expressions and\nformulas.",
+      "terms": [],
+      "content_cn": "1 知道字母可以用来表示\n一般化数字。\n2 将数字代入表达式和\n公式中。"
+    },
+    {
+      "code": "C2.2",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Algebraic manipulation",
+      "content_en": "1 Simplify expressions by collecting like terms.\n2 Expand products of algebraic expressions.\n3 Factorise by extracting common factors.\nSimplify means give the answer in its simplest form,\ne.g. 2a + 3b + 5a – 9b = 7a – 6b.\ne.g. expand 3x(2x – 4y).\nIncludes products of two brackets involving one\nvariable, e.g. expand (2x + 1)(x – 4).\nFactorise means factorise fully,\ne.g. 9x2 + 15xy = 3x(3x + 5y).",
+      "terms": [
+        "Factorise means factorise fully,"
+      ],
+      "content_cn": "1 通过合并同类项来化简表达式。\n2 展开代数式的乘积。\n3 通过提取公因式进行因式分解。\n化简是指以最简形式给出答案，\n例如，2a + 3b + 5a – 9b = 7a – 6b。\n例如，展开 3x(2x – 4y)。\n包括涉及一个变量的两个括号的乘积，\n变量，例如展开 (2x + 1)(x – 4)。\n因式分解是指完全因式分解，\n例如，9x2 + 15xy = 3x(3x + 5y)。"
+    },
+    {
+      "code": "C2.4",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Indices II",
+      "content_en": "1 Understand and use indices (positive, zero and\nnegative).\n2 Understand and use the rules of indices.\ne.g. 2x = 32. Find the value of x.\ne.g. simplify:\n• (5x 3) 2\n• 12a 5 ÷ 3a –2\n• 6x 7y 4 × 5x –5y.\nKnowledge of logarithms is not required.",
+      "terms": [],
+      "content_cn": "1 理解和使用指数（正数、零和\n负数）。\n2 理解并使用指数法则。\n例如：2x = 32。求出 x 的值。\n例如，化简：\n• (5x 3) 2\n• 12a 5 ÷ 3a –2\n• 6x 7y 4 × 5x –5y。\n无需掌握对数的知识。"
+    },
+    {
+      "code": "C2.5",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Equations",
+      "content_en": "1 Construct simple expressions, equations and\nformulas.\n2 Solve linear equations in one unknown.\n3 Solve simultaneous linear equations in two\nunknowns.\n4 Change the subject of simple formulas.\ne.g. write an expression for a number that is 2 more\nthan n.\nIncludes constructing linear simultaneous\nequations.\nExamples include:\n• 3x + 4 = 10\n• 5 – 2x = 3(x + 7).\ne.g. change the subject of formulas where:\n• the subject only appears once\n• there is not a power or root of the subject.",
+      "terms": [
+        "the subject only appears once"
+      ],
+      "content_cn": "1 构建简单的表达式、方程和\n公式。\n2 解一元线性方程。\n3 解含有两个未知数的线性方程组。\n线性方程组。\n4 改变简单公式的主元。\n例如，写出一个比 n 大 2 的数的表达式。\n的表达式。\n包括构造线性联立\n方程。\n示例包括：\n• 3x + 4 = 10\n• 5 – 2x = 3(x + 7)。\n例如，改变公式的主元，其中：\n• 主元仅出现一次\n• 主元没有幂或根。"
+    },
+    {
+      "code": "C2.6",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Inequalities",
+      "content_en": "Represent and interpret inequalities, including on a\nnumber line.\nWhen representing and interpreting inequalities on\na number line:\n• open circles should be used to represent strict\ninequalities (<, >)\n• closed circles should be used to represent\ninclusive inequalities (⩽, ⩾)\ne.g. – 3 ⩽ x < 1\n– 3 \t– 2 \t– 1 \t0 \t1\nx",
+      "terms": [],
+      "content_cn": "表示和解释不等式，包括在\n数轴上。\n在数轴上表示和解释不等式时：\n数轴上：\n• 应使用空心圆圈来表示严格的\n严格不等式（<、>）\n• 应使用实心圆圈来表示\n包含不等式 (⩽, ⩾)\n例如：– 3 ⩽ x < 1\n– 3 \t– 2 \t– 1 \t0 \t1\nx"
+    },
+    {
+      "code": "C2.7",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Sequences",
+      "content_en": "1 Continue a given number sequence or pattern.\n2 Recognise patterns in sequences, including the\nterm-to-term rule, and relationships between\ndifferent sequences.\n3 Find and use the nth term of the following\nsequences:\n(a) \tlinear\n(b) \tsimple quadratic\n(c) \tsimple cubic.\ne.g. write the next two terms in this sequence:\n1, 3, 6, 10, 15, … , …\ne.g. find the nth term of 2, 5, 10, 17",
+      "terms": [],
+      "content_cn": "1 继续给定的数字序列或规律。\n2 识别数列中的规律，包括\n项与项之间的规律以及\n关系。\n3 找出并使用以下数列的第 n 项：\n数列：\n(a) \t线性\n(b) \t简单二次\n(c) \t简单三次数列。\n例如，写出此数列的后两项：\n1、3、6、10、15、……、……\n例如，求 2、5、10、17 的第 n 项"
+    },
+    {
+      "code": "C2.9",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Graphs in practical situations",
+      "content_en": "1 Use and interpret graphs in practical situations\nincluding travel graphs and conversion graphs.\n2 Draw graphs from given data.\ne.g. interpret the gradient of a straight-line graph as\na rate of change.\ne.g. draw a distance–time graph to represent a\njourney.",
+      "terms": [],
+      "content_cn": "1 在实际情境中使用和解读图表，\n包括行程图和换算图。\n2 根据给定的数据绘制图形。\n例如，将直线图的斜率解释为\n变化率。\n例如，绘制距离-时间图来表示\n行程。"
+    },
+    {
+      "code": "C2.10",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Graphs of functions",
+      "content_en": "1 Construct tables of values, and draw, recognise\nand interpret graphs for functions of the following\nforms:\n• ax + b\n• ± x2 + ax + b\n• x\na (x ≠ 0)\nwhere a and b are integer constants.\n2 Solve associated equations graphically, including\nfinding and interpreting roots by graphical\nmethods.\ne.g. find the intersection of a line and a curve.",
+      "terms": [],
+      "content_cn": "1 编制数值表，并绘制、识别\n并解释以下形式的函数的图像\n形式的函数：\n• ax + b\n• ± x2 + ax + b\n• x\na (x ≠ 0)\n其中 a 和 b 是整数常数。\n2 用图形法求解相关方程，包括\n通过图形方法找到并解释根\n方法。\n例如，求直线与曲线的交点。"
+    },
+    {
+      "code": "C2.11",
+      "theme": "Algebra and graphs",
+      "tier": "core",
+      "title": "Sketching curves",
+      "content_en": "Recognise, sketch and interpret graphs of the\nfollowing functions:\n(a) linear\n(b) quadratic. \tKnowledge of symmetry and roots is required.\nKnowledge of turning points is not required.\n3 \tCoordinate geometry",
+      "terms": [
+        "(a) linear"
+      ],
+      "content_cn": "识别、绘制和解释以下函数的图像：\n以下函数的图像：\n(a) 线性函数\n(b) 二次函数。\t需要掌握对称性和根的知识。\n不需要掌握拐点的知识。\n3 \t坐标几何"
+    },
+    {
+      "code": "C3.1",
+      "theme": "Coordinate geometry",
+      "tier": "core",
+      "title": "Coordinates",
+      "content_en": "Use and interpret Cartesian coordinates in\ntwo dimensions.",
+      "terms": [],
+      "content_cn": "使用和解释二维笛卡尔坐标\n二维笛卡尔坐标。"
+    },
+    {
+      "code": "C3.2",
+      "theme": "Coordinate geometry",
+      "tier": "core",
+      "title": "Drawing linear graphs",
+      "content_en": "Draw straight-line graphs for linear equations. \tEquations will be given in the form y = mx + c\n(e.g. y = –2x + 5), unless a table of values is given.",
+      "terms": [],
+      "content_cn": "为线性方程绘制直线图。 \t方程将以y = mx + c的形式给出\n（例如，y = –2x + 5），除非给出了数值表。"
+    },
+    {
+      "code": "C3.3",
+      "theme": "Coordinate geometry",
+      "tier": "core",
+      "title": "Gradient of linear graphs",
+      "content_en": "Find the gradient of a straight line. \tFrom a grid only.",
+      "terms": [],
+      "content_cn": "求直线的斜率。 \t仅从网格中。"
+    },
+    {
+      "code": "C3.5",
+      "theme": "Coordinate geometry",
+      "tier": "core",
+      "title": "Equations of linear graphs",
+      "content_en": "Interpret and obtain the equation of a straight-line\ngraph in the form y = mx + c.\nQuestions may:\n• use and request lines in the forms\ny = mx + c\nx = k\n• involve finding the equation when the graph is\ngiven\n• ask for the gradient or y-intercept of a graph\nfrom an equation, e.g. find the gradient and\ny-intercept of the graph with the equation\ny = 6x + 3.\nCandidates are expected to give equations of a line\nin a fully simplified form.",
+      "terms": [
+        "use and request lines in the forms",
+        "given"
+      ],
+      "content_cn": "解释并得出形如 y = mx + c 的直线\ny = mx + c形式的直线图。\n问题可能：\n• 使用和要求以下形式的直线\ny = mx + c\nx = k\n• 涉及在给出图形时求出方程\n方程\n• 要求根据方程给出图形的斜率或 y 截距，\n例如，求出方程\ny 截距，方程为\ny = 6x + 3。\n考生应以完全化简的形式给出直线的方程。\n以完全简化形式给出直线的方程。"
+    },
+    {
+      "code": "C3.6",
+      "theme": "Coordinate geometry",
+      "tier": "core",
+      "title": "Parallel lines",
+      "content_en": "Find the gradient and equation of a straight line\nparallel to a given line.\ne.g. find the equation of the line parallel to\ny = 4x – 1 that passes through (1, –3).\n4 \tGeometry",
+      "terms": [],
+      "content_cn": "求与已知直线平行的直线的\n与给定直线平行的直线的斜率和方程。\n例如，求与以下直线平行的直线的方程：\ny = 4x – 1 且经过点 (1, –3)。\n4 \t几何"
+    },
+    {
+      "code": "C4.1",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Geometrical terms",
+      "content_en": "3 Use and interpret the vocabulary of a circle.\nSimple solids:\n• cube\n• cuboid\n• prism\n• cylinder\n• pyramid\n• cone\n• sphere (term ‘hemisphere’ not required)\n• face\n• surface\n• edge.\nIncludes the following terms:\n• centre\n• radius (plural radii)\n• diameter\n• circumference\n• semicircle\n• chord\n• tangent\n• arc\n• sector\n• segment.",
+      "terms": [
+        "cube",
+        "cuboid",
+        "prism",
+        "cylinder",
+        "pyramid",
+        "cone",
+        "face",
+        "surface",
+        "centre",
+        "radius (plural radii)",
+        "diameter",
+        "circumference",
+        "semicircle",
+        "chord",
+        "tangent",
+        "arc",
+        "sector"
+      ],
+      "content_cn": "3 使用和解释圆的术语。\n简单立体图形：\n• 正方体\n• 长方体\n• 棱柱\n• 圆柱体\n• 金字塔\n• 圆锥体\n• 球体（不需要“半球”一词）\n• 面\n• 表面\n• 棱。\n包括以下术语：\n• 中心\n• 半径（复数形式为radii）\n• 直径\n• 周长\n• 半圆\n• 弦\n• 切线\n• 弧\n• 扇形\n• 弓形。"
+    },
+    {
+      "code": "C4.2",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Geometrical constructions",
+      "content_en": "1 Measure and draw lines and angles.\n2 Construct a triangle, given the lengths of all\nsides, using a ruler and pair of compasses only.\n3 Draw, use and interpret nets.\nA ruler should be used for all straight edges.\nConstructions of perpendicular bisectors and angle\nbisectors are not required.\ne.g. construct a rhombus by drawing two triangles.\nConstruction arcs must be shown.\nExamples include:\n• draw nets of cubes, cuboids, prisms and\npyramids\n• use measurements from nets to calculate\nvolumes and surface areas.",
+      "terms": [
+        "draw nets of cubes, cuboids, prisms and",
+        "pyramids",
+        "use measurements from nets to calculate"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C4.3",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Scale drawings",
+      "content_en": "1 Draw and interpret scale drawings.\n2 Use and interpret three-figure bearings.\nA ruler must be used for all straight edges.\nBearings are measured clockwise from north\n(000° to 360°).\ne.g. find the bearing of A from B if the bearing of B\nfrom A is 025°.\nIncludes an understanding of the terms north, east,\nsouth and west.\ne.g. point D is due east of point C.",
+      "terms": [],
+      "content_cn": "1 绘制和解读比例图。\n2 使用和解读三位数方位角。\n所有直线边都必须使用尺子。\n方位角从正北开始顺时针测量\n（000°至360°）。\n例如，如果B从A的方位角是025°，\n为025°。\n包括对“北”、“东”、\n南和西。\n例如，D 点位于 C 点的正东方向。"
+    },
+    {
+      "code": "C4.4",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Similarity",
+      "content_en": "Calculate lengths of similar shapes.",
+      "terms": [],
+      "content_cn": "计算相似形状的长度。"
+    },
+    {
+      "code": "C4.5",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Symmetry",
+      "content_en": "Recognise line symmetry and order of rotational\nsymmetry in two dimensions.\nIncludes properties of triangles, quadrilaterals and\npolygons directly related to their symmetries.",
+      "terms": [],
+      "content_cn": "识别二维图形的线对称性和旋转对称性\n二维对称。\n包括三角形、四边形和\n与它们的对称性直接相关的多边形的性质。"
+    },
+    {
+      "code": "C4.6",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Angles",
+      "content_en": "1 Calculate unknown angles and give simple\nexplanations using the following geometrical\nproperties:\n• sum of angles at a point = 360°\n• sum of angles at a point on a straight line = 180°\n• vertically opposite angles are equal\n• angle sum of a triangle = 180° and angle sum\nof a quadrilateral = 360°.\n2 Calculate unknown angles and give geometric\nexplanations for angles formed within parallel lines:\n• corresponding angles are equal\n• alternate angles are equal\n• co-interior angles sum to 180° (supplementary).\n3 Know and use angle properties of regular\npolygons.\nKnowledge of three-letter notation for angles is\nrequired, e.g. angle ABC. Candidates are expected\nto use the correct geometrical terminology when\ngiving reasons for answers.\nIncludes exterior and interior angles, and angle\nsum.",
+      "terms": [
+        "vertically opposite angles are equal",
+        "corresponding angles are equal",
+        "alternate angles are equal"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C4.7",
+      "theme": "Geometry",
+      "tier": "core",
+      "title": "Circle theorems",
+      "content_en": "Calculate unknown angles and give explanations\nusing the following geometrical properties of circles:\n• angle in a semicircle = 90°\n• angle between tangent and radius = 90°.\nCandidates will be expected to use the geometrical\nproperties listed in the syllabus when giving\nreasons for answers.\n5 \tMensuration",
+      "terms": [],
+      "content_cn": "计算未知角度并给出解释\n使用圆的以下几何性质：\n• 半圆中的角 = 90°\n• 切线与半径之间的角度 = 90°。\n考生应在给出答案的理由时\n在给出答案的理由时，使用教学大纲中列出的几何\n答案的理由。\n5 \t度量"
+    },
+    {
+      "code": "C5.1",
+      "theme": "Mensuration",
+      "tier": "core",
+      "title": "Units of measure",
+      "content_en": "Use metric units of mass, length, area, volume\nand capacity in practical situations and convert\nquantities into larger or smaller units.\nUnits include:\n• mm, cm, m, km\n• mm2, cm2, m2, km2\n• mm3, cm3, m3\n• ml, l\n• g, kg.\nConversion between units includes:\n• between different units of area, e.g. cm2 ↔ m2\n• between units of volume and capacity,\ne.g. m3 ↔ litres.",
+      "terms": [
+        "mm, cm, m, km",
+        "ml, l",
+        "between units of volume and capacity,"
+      ],
+      "content_cn": "在实际情境中使用质量、长度、面积、体积\n和容积，并将数量转换为\n数量转换为更大或更小的单位。\n单位包括：\n• 毫米、厘米、米、千米\n• mm2、cm2、m2、km2\n• mm3、cm3、m3\n• ml、l\n• g、kg。\n单位之间的换算包括：\n• 不同面积单位之间，例如cm2 ↔ m2\n• 体积单位和容积单位之间，\n例如：立方米 ↔ 升。"
+    },
+    {
+      "code": "C5.2",
+      "theme": "Mensuration",
+      "tier": "core",
+      "title": "Area and perimeter",
+      "content_en": "Carry out calculations involving the perimeter and\narea of a rectangle, triangle, parallelogram and\ntrapezium.\nExcept for area of a triangle, formulas are not\ngiven.",
+      "terms": [],
+      "content_cn": "进行涉及矩形、三角形、平行四边形和梯形的\n矩形、三角形、平行四边形和\n梯形的周长和面积。\n除三角形的面积外，不提供\n公式。"
+    },
+    {
+      "code": "C5.3",
+      "theme": "Mensuration",
+      "tier": "core",
+      "title": "Circles, arcs and sectors",
+      "content_en": "1 Carry out calculations involving the\ncircumference and area of a circle.\n2 Carry out calculations involving arc length and\nsector area as fractions of the circumference and\narea of a circle, where the sector angle is a factor\nof 360°.\nAnswers may be asked for in terms of π.\nFormulas are given in the List of formulas.",
+      "terms": [],
+      "content_cn": "1 进行涉及圆的周长和面积的\n圆的周长和面积。\n2 进行涉及弧长和\n扇形面积作为圆周和\n圆的面积，其中扇形角度是\n360°的因数。\n答案可以用π表示。\n公式列在公式列表中。"
+    },
+    {
+      "code": "C5.4",
+      "theme": "Mensuration",
+      "tier": "core",
+      "title": "Surface area and volume",
+      "content_en": "Carry out calculations and solve problems involving\nthe surface area and volume of a:\n• cuboid\n• prism\n• cylinder\n• sphere\n• pyramid\n• cone.\nAnswers may be asked for in terms of π.\nThe following formulas are given in the List of\nformulas:\n• curved surface area of a cylinder\n• curved surface area of a cone\n• surface area of a sphere\n• volume of a prism\n• volume of a pyramid\n• volume of a cylinder\n• volume of a cone\n• volume of a sphere.\nThe term prism refers to any solid with a uniform\ncross-section, e.g. a cylindrical sector.",
+      "terms": [
+        "cuboid",
+        "prism",
+        "cylinder",
+        "sphere",
+        "pyramid",
+        "curved surface area of a cylinder",
+        "curved surface area of a cone",
+        "surface area of a sphere",
+        "volume of a prism",
+        "volume of a pyramid",
+        "volume of a cylinder",
+        "volume of a cone"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C5.5",
+      "theme": "Mensuration",
+      "tier": "core",
+      "title": "Compound shapes and parts of shapes",
+      "content_en": "1 Carry out calculations and solve problems\ninvolving perimeters and areas of:\n• compound shapes\n• parts of shapes.\n2 Carry out calculations and solve problems\ninvolving surface areas and volumes of:\n• compound solids\n• parts of solids.\nAnswers may be asked for in terms of π.\ne.g. find the volume of half of a sphere.\n6 \tTrigonometry",
+      "terms": [
+        "compound shapes",
+        "compound solids"
+      ],
+      "content_cn": "1 进行计算并解决涉及以下图形的周长和面积的问题：\n涉及以下图形的周长和面积：\n• 复合图形\n• 图形的部分。\n2 进行计算并解决问题，\n涉及以下图形的表面积和体积：\n• 复合体\n• 立体的部分。\n答案可以用π表示。\n例如，求半个球体的体积。\n6 \t三角学"
+    },
+    {
+      "code": "C6.1",
+      "theme": "Trigonometry",
+      "tier": "core",
+      "title": "Pythagoras’ theorem",
+      "content_en": "Know and use Pythagoras’ theorem.\n1 Know and use the sine, cosine and tangent\nratios for acute angles in calculations involving\nsides and angles of a right-angled triangle.\n2 Solve problems in two dimensions using\nPythagoras’ theorem and trigonometry.\nAngles will be given in degrees and answers should\nbe written in degrees, with decimals correct to one\ndecimal place.\nKnowledge of bearings may be required.\n7 \tTransformations and vectors",
+      "terms": [],
+      "content_cn": "了解并使用勾股定理。\n1 了解并使用正弦、余弦和正切\n比值，用于涉及直角三角形边和角的\n直角三角形的边和角。\n2 使用勾股定理和三角函数解决二维问题。\n勾股定理和三角函数。\n角度将以度为单位给出，答案应\n以度为单位写出，小数精确到一位\n一位小数。\n可能需要掌握方位角的知识。\n7 \t变换和向量"
+    },
+    {
+      "code": "C7.1",
+      "theme": "Transformations and vectors",
+      "tier": "core",
+      "title": "Transformations",
+      "content_en": "Recognise, describe and draw the following\ntransformations:\n1 Reflection of a shape in a vertical or horizontal\nline.\n2 Rotation of a shape about the origin, vertices\nor midpoints of edges of the shape, through\nmultiples of 90°.\n3 Enlargement of a shape from a centre by a scale\nfactor.\n4 Translation of a shape by a vector x\ny\nJ\nL\nK\nK\nN\nP\nO\nO.\nQuestions will not involve combinations of\ntransformations. A ruler must be used for all straight\nedges.\nPositive and fractional scale factors only.\n8 \tProbability",
+      "terms": [],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C8.1",
+      "theme": "Probability",
+      "tier": "core",
+      "title": "Introduction to probability",
+      "content_en": "1 Understand and use the probability scale from\n0 to 1.\n2 Calculate the probability of a single event.\n3 Understand that the probability of an event\nnot occurring = 1 – the probability of the event\noccurring.\nProbability notation is not required.\nProbabilities should be given as a fraction, decimal\nor percentage. Problems may require using\ninformation from tables, graphs or Venn diagrams\n(limited to two sets).\ne.g. The probability that a counter is blue is 0.8.\nWhat is the probability that it is not blue?",
+      "terms": [],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "C8.2",
+      "theme": "Probability",
+      "tier": "core",
+      "title": "Relative and expected frequencies",
+      "content_en": "1 Understand relative frequency as an estimate of\nprobability.\n2 Calculate expected frequencies.\ne.g. use results of experiments with a spinner to\nestimate the probability of a given outcome.\ne.g. use probability to estimate an expected value\nfrom a population.\nIncludes understanding what is meant by fair, bias\nand random.",
+      "terms": [],
+      "content_cn": "1 将相对频率理解为\n概率的估计。\n2 计算预期频率。\n例如，使用转盘实验的结果来\n估计给定结果的概率。\n例如，使用概率来估计总体中的\n预期值。\n包括理解公平、偏倚和随机的含义\n和随机的含义。"
+    },
+    {
+      "code": "C8.3",
+      "theme": "Probability",
+      "tier": "core",
+      "title": "Probability of combined events",
+      "content_en": "Calculate the probability of combined events using,\nwhere appropriate:\n• sample space diagrams\n• Venn diagrams\n• tree diagrams.\nCombined events will only be with replacement.\nVenn diagrams will be limited to two sets.\nIn tree diagrams, outcomes will be written at the\nend of the branches and probabilities by the side of\nthe branches.\n9 \tStatistics",
+      "terms": [
+        "sample space diagrams",
+        "Venn diagrams"
+      ],
+      "content_cn": "使用以下方法计算复合事件的概率，\n在适用的情况下：\n• 样本空间图\n• 维恩图\n• 树状图。\n复合事件仅为有放回事件。\n文氏图将限于两个集合。\n在树状图中，结果将写在\n分支的末端，概率写在\n分支旁边。\n9 \t统计学"
+    },
+    {
+      "code": "C9.1",
+      "theme": "Statistics",
+      "tier": "core",
+      "title": "Classifying statistical data",
+      "content_en": "Classify and tabulate statistical data. \te.g. tally tables, two-way tables.",
+      "terms": [],
+      "content_cn": "对统计数据进行分类和制表。\t例如，计数表、双向表。"
+    },
+    {
+      "code": "C9.2",
+      "theme": "Statistics",
+      "tier": "core",
+      "title": "Interpreting statistical data",
+      "content_en": "1 Read, interpret and draw inferences from tables\nand statistical diagrams.\n2 Compare sets of data using tables, graphs and\nstatistical measures.\n3 Appreciate restrictions on drawing conclusions\nfrom given data.\ne.g. compare averages and ranges between two\ndata sets.",
+      "terms": [],
+      "content_cn": "1 阅读、解读表格和统计图表并从中得出推论\n和统计图表。\n2 使用表格、图表和统计量来比较\n统计量来比较数据集。\n3 理解根据给定数据得出结论的限制。\n的限制。\n例如，比较两组数据之间的平均值和范围。\n平均值和范围。"
+    },
+    {
+      "code": "C9.3",
+      "theme": "Statistics",
+      "tier": "core",
+      "title": "Averages and range",
+      "content_en": "Calculate the mean, median, mode and range\nfor individual data and distinguish between the\npurposes for which these are used.\nData may be in a list or frequency table, but will not\nbe grouped.",
+      "terms": [],
+      "content_cn": "计算单个数据的平均数、中位数、众数和极差，\n并区分\n它们各自的用途。\n数据可能以列表或频数表的形式呈现，但不会\n分组。"
+    },
+    {
+      "code": "C9.4",
+      "theme": "Statistics",
+      "tier": "core",
+      "title": "Statistical charts and diagrams",
+      "content_en": "Draw and interpret:\n(a) bar charts\n(b) pie charts\n(c) pictograms\n(d) stem-and-leaf diagrams\n(e) simple frequency distributions.\nIncludes composite (stacked) and dual (side-by-\nside) bar charts.\nStem-and-leaf diagrams should have ordered data\nwith a key.",
+      "terms": [
+        "(a) bar charts",
+        "(b) pie charts",
+        "(c) pictograms",
+        "(d) stem-and-leaf diagrams"
+      ],
+      "content_cn": "绘制和解读：\n(a) 条形图\n(b) 饼图\n(c) 图示\n(d) 茎叶图\n(e) 简单的频率分布。\n包括复合（堆叠）和双重（并排）\n并列）条形图。\n茎叶图应包含有序数据\n并带有图例。"
+    },
+    {
+      "code": "C9.5",
+      "theme": "Statistics",
+      "tier": "core",
+      "title": "Scatter diagrams",
+      "content_en": "1 Draw and interpret scatter diagrams.\n2 Understand what is meant by positive, negative\nand zero correlation.\n3 Draw by eye, interpret and use a straight line of\nbest fit.\nPlotted points should be clearly marked, for\nexample as small crosses (×).\nA line of best fit:\n• should be a single ruled line drawn by\ninspection\n• should extend across the full data set\n• does not need to coincide exactly with any of\nthe points but there should be a roughly even\ndistribution of points either side of the line over\nits entire length.",
+      "terms": [
+        "should be a single ruled line drawn by",
+        "inspection",
+        "should extend across the full data set"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.1",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Types of number",
+      "content_en": "Identify and use:\n• natural numbers\n• integers (positive, zero and negative)\n• prime numbers\n• square numbers\n• cube numbers\n• common factors\n• common multiples\n• rational and irrational numbers\n• reciprocals.\nExample tasks include:\n• convert between numbers and words, e.g.\nsix billion is 6 000 000 000\n10 007 is ten thousand and seven\n• express 72 as a product of its prime factors\n• find the highest common factor (HCF) of two\nnumbers\n• find the lowest common multiple (LCM) of two\nnumbers.",
+      "terms": [
+        "natural numbers",
+        "integers (positive, zero and negative)",
+        "prime numbers",
+        "square numbers",
+        "cube numbers",
+        "common factors",
+        "common multiples",
+        "rational and irrational numbers",
+        "numbers"
+      ],
+      "content_cn": "识别和使用：\n• 自然数\n• 整数（正数、零和负数）\n• 素数\n• 平方数\n• 立方数\n• 公因数\n• 公倍数\n• 有理数和无理数\n• 倒数。\n示例任务包括：\n• 在数字和文字之间进行转换，例如：\n六十亿是6 000 000 000\n10 007是一万零七\n• 将72表示为其质因数的乘积\n• 求两个数的最大公因数（HCF）\n最大公因数\n• 求出两个数的最小公倍数（LCM）\n最小公倍数（LCM）。"
+    },
+    {
+      "code": "E1.2",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Sets",
+      "content_en": "Understand and use set language, notation and\nVenn diagrams to describe sets and represent\nrelationships between sets.\nVenn diagrams are limited to two or three sets.\nThe following set notation will be used:\n• n(A) \tNumber of elements in set A\n• ∈ \t“… is an element of …”\n• ∉ \t“… is not an element of …”\n• A′ \tComplement of set A\n• ∅ \tThe empty set\n• Universal set\n• A ⊆ B \tA is a subset of B\n• A ⊈ B \tA is not a subset of B\n• A ∪ B \tUnion of A and B\n• A ∩ B \tIntersection of A and B.\nExample definition of sets:\nA = {x: x is a natural number}\nB = {(x, y): y = mx + c}\nC = {x: a ⩽ x ⩽ b}\nD = {a, b, c, …}.",
+      "terms": [
+        "Universal set"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.3",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Powers and roots",
+      "content_en": "Calculate with the following:\n• squares\n• square roots\n• cubes\n• cube roots\n• other powers and roots of numbers.\nIncludes recall of squares and their corresponding\nroots from 1 to 15, and recall of cubes and their\ncorresponding roots of 1, 2, 3, 4, 5 and 10, e.g.:\n• Write down the value of \t169 .\n• Work out 5 \t82 \t3\n# \t.",
+      "terms": [
+        "squares",
+        "square roots",
+        "cubes",
+        "cube roots"
+      ],
+      "content_cn": "使用以下内容进行计算：\n• 平方\n• 平方根\n• 立方\n• 开立方\n• 数的其他幂和根。\n包括记忆1到15的平方数及其对应的\n平方根，以及回忆1、2、3、4、5和10的立方和它们的\n1、2、3、4、5和10的对应开方，例如：\n• 写出 \t169 的值。\n• 计算 5 \t82 \t3\n# \t."
+    },
+    {
+      "code": "E1.4",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Fractions, decimals and percentages",
+      "content_en": "1 Use the language and notation of the following in\nappropriate contexts:\n• proper fractions\n• improper fractions\n• mixed numbers\n• decimals\n• percentages.\n2 Recognise equivalence and convert between\nthese forms.\nCandidates are expected to be able to write\nfractions in their simplest form.\nRecurring decimal notation is required, e.g.\n• . \t.\t0 17 \t0 1777f\t=\to\n• . \t.\t0 123 \t0 1232323f\t=\to o\n• . \t.\t0 123 \t0 123123f\t=\nIncludes converting between recurring decimals\nand fractions and vice versa,\ne.g. write \t.\t0 17o as a fraction.",
+      "terms": [
+        "proper fractions",
+        "improper fractions",
+        "mixed numbers",
+        "decimals",
+        "and fractions and vice versa,"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.5",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Ordering",
+      "content_en": "Order quantities by magnitude and demonstrate\nfamiliarity with the symbols =, ≠, >, < , ⩾ and ⩽.",
+      "terms": [],
+      "content_cn": "按大小顺序排列数量，并展示\n熟悉符号=、≠、>、<、⩾和⩽。"
+    },
+    {
+      "code": "E1.6",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "The four operations",
+      "content_en": "Use the four operations for calculations with\nintegers, fractions and decimals, including correct\nordering of operations and use of brackets.\nIncludes:\n• negative numbers\n• improper fractions\n• mixed numbers\n• practical situations, e.g. temperature changes.",
+      "terms": [
+        "negative numbers",
+        "improper fractions",
+        "mixed numbers"
+      ],
+      "content_cn": "使用四则运算进行计算，涉及\n整数、分数和小数进行运算，包括正确的\n运算顺序和括号的使用。\n包括：\n• 负数\n• 带分数\n• 带分数\n• 实际情况，例如温度变化。"
+    },
+    {
+      "code": "E1.7",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Indices I",
+      "content_en": "1 Understand and use indices (positive, zero,\nnegative, and fractional).\n2 Understand and use the rules of indices.\nExamples include:\n• 6 \t6\t2\n=\n• 16 \t16\n4\t4\n=\n• find the value of 7 –2, 812\n, 8 3\n- .\ne.g. find the value of 2–3 × 24, (23)2, 23 ÷ 24.",
+      "terms": [],
+      "content_cn": "1 理解和使用指数（正数、零、\n负指数和分数指数）。\n2 理解并使用指数的法则。\n示例包括：\n• 6 \t6\t2\n=\n• 16 \t16\n4\t4\n=\n• 求 7 –2、812\n, 8 3\n- .\n例如，求出 2–3 × 24、(23)2、23 ÷ 24 的值。"
+    },
+    {
+      "code": "E1.8",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Standard form",
+      "content_en": "1 Use the standard form A × 10n where n is a\npositive or negative integer and 1 ⩽ A < 10.\n2 Convert numbers into and out of standard form.\n3 Calculate with values in standard form.",
+      "terms": [],
+      "content_cn": "1 使用标准形式 A × 10n，其中 n 是一个\n正整数或负整数，且 1 ⩽ A < 10。\n2 将数字转换为标准形式和从标准形式转换。\n3 使用科学计数法表示的值进行计算。"
+    },
+    {
+      "code": "E1.9",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Estimation",
+      "content_en": "1 Round values to a specified degree of accuracy.\n2 Make estimates for calculations involving\nnumbers, quantities and measurements.\n3 Round answers to a reasonable degree of\naccuracy in the context of a given problem.\nIncludes decimal places and significant figures.\ne.g. write 5764 correct to the nearest thousand.\ne.g. by writing each number correct to 1 significant\nfigure, estimate the value of\n. \t.\n.\n9 79 \t0 765\n41 3\n# .",
+      "terms": [
+        "figure, estimate the value of"
+      ],
+      "content_cn": "1 将数值四舍五入到指定的精度。\n2 对涉及数字、数量和测量的计算进行估算。\n数字、数量和测量值的估算。\n3 将答案四舍五入到\n的精度。\n包括小数位数和有效数字。\n例如，将 5764 写成四舍五入到最接近的千位。\n例如，将每个数字四舍五入到1个有效数字，\n估算\n. \t.\n.\n9 79 \t0 765\n41 3\n# ."
+    },
+    {
+      "code": "E1.10",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Limits of accuracy",
+      "content_en": "1 Give upper and lower bounds for data rounded\nto a specified accuracy.\n2 Find upper and lower bounds of the results of\ncalculations which have used data rounded to a\nspecified accuracy.\ne.g. write down the upper bound of a length\nmeasured correct to the nearest metre.\nExample calculations include:\n• calculate the upper bound of the perimeter\nor the area of a rectangle given dimensions\nmeasured to the nearest centimetre\n• find the lower bound of the speed given\nrounded values of distance and time.",
+      "terms": [
+        "measured to the nearest centimetre",
+        "find the lower bound of the speed given"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.11",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Ratio and proportion",
+      "content_en": "Understand and use ratio and proportion to:\n• give ratios in their simplest form\n• divide a quantity in a given ratio\n• use proportional reasoning and ratios in\ncontext.\ne.g. 20 : 30 : 40 in its simplest form is 2 : 3 : 4.\ne.g. adapt recipes; use map scales; determine best\nvalue.",
+      "terms": [
+        "give ratios in their simplest form",
+        "divide a quantity in a given ratio"
+      ],
+      "content_cn": "理解并使用比率和比例来：\n• 以最简形式给出比值\n• 按给定比率将一个量进行分割\n• 在上下文中运用比例推理和\n比例。\n例如，20 : 30 : 40 的最简形式是 2 : 3 : 4。\n例如，调整食谱；使用地图比例尺；确定最划算的\n性价比。"
+    },
+    {
+      "code": "E1.12",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Rates",
+      "content_en": "1 Use common measures of rate.\n2 Apply other measures of rate.\n3 Solve problems involving average speed.\ne.g. calculate with:\n• hourly rates of pay\n• exchange rates between currencies\n• flow rates\n• fuel consumption.\ne.g. calculate with:\n• pressure\n• density\n• population density.\nRequired formulas will be given in the question.\nKnowledge of speed/distance/time formula is\nrequired.\ne.g. A cyclist travels 45 km in 3 hours 45 minutes.\nWhat is their average speed?\nNotation used will be, e.g. m/s (metres per second),\ng/cm3 (grams per cubic centimetre).",
+      "terms": [
+        "hourly rates of pay",
+        "exchange rates between currencies",
+        "flow rates",
+        "pressure",
+        "density"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.13",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Percentages",
+      "content_en": "1 Calculate a given percentage of a quantity.\n2 Express one quantity as a percentage of another.\n3 Calculate percentage increase or decrease.\n4 Calculate with simple and compound interest.\n5 Calculate using reverse percentages.\nProblems may include repeated percentage\nchange.\nFormulas are not given.\ne.g. find the cost price given the selling price and\nthe percentage profit.\nPercentage calculations may include:\n• deposit\n• discount\n• profit and loss (as an amount or a percentage)\n• earnings\n• percentages over 100%.",
+      "terms": [
+        "deposit",
+        "discount",
+        "earnings"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E1.14",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Using a calculator",
+      "content_en": "1 Use a calculator efficiently.\n2 Enter values appropriately on a calculator.\n3 Interpret the calculator display appropriately.\ne.g. know not to round values within a calculation\nand to only round the final answer.\ne.g. enter 2 hours 30 minutes as 2.5 hours or\n2° 30’ 0’’.\ne.g. in money 4.8 means $4.80; in time 3.25 means\n3 hours 15 minutes.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E1.15",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Time",
+      "content_en": "1 Calculate with time: seconds (s), minutes (min),\nhours (h), days, weeks, months, years, including\nthe relationship between units.\n2 Calculate times in terms of the 24-hour and\n12-hour clock.\n3 Read clocks and timetables.\n1 year = 365 days.\nIn the 24-hour clock, for example, 3.15 a.m. will be\ndenoted by 03 15 and 3.15 p.m. by 15 15.\nIncludes problems involving time zones, local times\nand time differences.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E1.16",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Money",
+      "content_en": "1 Calculate with money.\n2 Convert from one currency to another.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E1.17",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Exponential growth and decay",
+      "content_en": "Use exponential growth and decay. \te.g. depreciation, population change.\nKnowledge of e is not required.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E1.18",
+      "theme": "Number",
+      "tier": "extended",
+      "title": "Surds",
+      "content_en": "1 Understand and use surds, including simplifying\nexpressions.\n2 Rationalise the denominator.\nExamples include:\n• 20 \t2 \t5\t=\n• 200 \t32 \t6 \t2\t− \t= \t.\nExamples include:\n• 5\n10 2 \t5\t=\n• 1 \t3\n1 \t3\n− \t+ = + .\n2 \tAlgebra and graphs",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.1",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Introduction to algebra",
+      "content_en": "1 Know that letters can be used to represent\ngeneralised numbers.\n2 Substitute numbers into expressions and\nformulas.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.2",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Algebraic manipulation",
+      "content_en": "1 Simplify expressions by collecting like terms.\n2 Expand products of algebraic expressions.\n3 Factorise by extracting common factors.\n4 Factorise expressions of the form:\n• ax + bx + kay + kby\n• a2x2 − b2y2\n• a2 + 2ab + b2\n• ax2 + bx + c\n• ax3 + bx2 + cx.\n5 Complete the square for expressions in the form\nax2 + bx + c.\nSimplify means give the answer in its simplest form,\ne.g. 2a2 + 3ab – 1 + 5a2 – 9ab + 4 = 7a2 – 6ab + 3.\ne.g. expand 3x(2x – 4y), (3x + y)(x – 4y).\nIncludes products of more than two brackets,\ne.g. expand (x – 2)(x + 3)(2x + 1).\nFactorise means factorise fully,\ne.g. 9x2 + 15xy = 3x(3x + 5y).",
+      "terms": [
+        "Factorise means factorise fully,"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.3",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Algebraic fractions",
+      "content_en": "1 Manipulate algebraic fractions.\n2 Factorise and simplify rational expressions.\nExamples include:\n• x\n3 + x – 4\n• 2x\n3 – 3(x –5)\n• 3a\n4 × 9a\n• 3a\n4 ÷ 9a\n• 1\nx – 2 + x + 1\nx – 3 .\ne.g. x2 – 2x\nx2 – 5x + 6 .",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.4",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Indices II",
+      "content_en": "1 Understand and use indices (positive, zero,\nnegative and fractional).\n2 Understand and use the rules of indices.\ne.g. solve:\n• 32x = 2\n• 5x + 1 = 25x.\ne.g. simplify:\n• x \tx\t3 3\n2\t4 \t2\n#\t−\n• x \tx5\n2 2 2\t2\n' −\n• x\n2 5 3\tJ\nL\nKK\nN\nP\nOO .\nKnowledge of logarithms is not required.",
+      "terms": [
+        "KK"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.5",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Equations",
+      "content_en": "1 Construct expressions, equations and formulas.\n2 Solve linear equations in one unknown.\n3 Solve fractional equations with numerical and\nlinear algebraic denominators.\n4 Solve simultaneous linear equations in two\nunknowns.\n5 Solve simultaneous equations, involving one\nlinear and one non-linear.\n6 Solve quadratic equations by factorisation,\ncompleting the square and by use of the\nquadratic formula.\n7 Change the subject of formulas.\ne.g. write an expression for the product of two\nconsecutive even numbers.\nIncludes constructing simultaneous equations.\nExamples include:\n• 3x + 4 = 10\n• 5 – 2x = 3(x + 7).\nExamples include:\n• x\n2x + 1 = 4\n• 2\nx + 2 + 3\n2x – 1 = 1\n• x\nx + 2 = 3\nx – 6 .\nWith powers no higher than two.\nIncludes writing a quadratic expression in\ncompleted square form.\nCandidates may be expected to give solutions in\nsurd form.\nThe quadratic formula is given in the List of\nformulas.\ne.g. change the subject of a formula where:\n• the subject appears twice\n• there is a power or root of the subject.",
+      "terms": [
+        "completing the square and by use of the",
+        "the subject appears twice"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.6",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Inequalities",
+      "content_en": "1 Represent and interpret inequalities, including on\na number line.\n2 Construct, solve and interpret linear inequalities.\n3 Represent and interpret linear inequalities in two\nvariables graphically.\n4 List inequalities that define a given region.\nWhen representing and interpreting inequalities on\na number line:\n• open circles should be used to represent strict\ninequalities (<, >)\n• closed circles should be used to represent\ninclusive inequalities (⩽, ⩾).\ne.g. – 3 ⩽ x < 1\n– 3 \t– 2 \t– 1 \t0 \t1\nx\nExamples include:\n• 3x < 2x + 4\n• –3 ⩽ 3x – 2 < 7 .\nThe following conventions should be used:\n• broken lines should be used to represent strict\ninequalities (<, >)\n• solid lines should be used to represent inclusive\ninequalities (⩽, ⩾)\n• shading should be used to represent unwanted\nregions (unless otherwise directed in the\nquestion).\ne.g.\n0 1 \t2 0 1 \t2\nx\tx\ny \ty\nx < 1\ny ⩾ 1\nLinear programming problems are not included.",
+      "terms": [],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.7",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Sequences",
+      "content_en": "1 Continue a given number sequence or pattern.\n2 Recognise patterns in sequences, including the\nterm-to-term rule, and relationships between\ndifferent sequences.\n3 Find and use the nth term of sequences.\nSubscript notation may be used, e.g. Tn is the nth\nterm of sequence T.\nIncludes linear, quadratic, cubic and exponential\nsequences and simple combinations of these.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.8",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Proportion",
+      "content_en": "Express direct and inverse proportion in algebraic\nterms and use this form of expression to find\nunknown quantities.\nIncludes linear, square, square root, cube and cube\nroot proportion.\nKnowledge of proportional symbol (∝) is required.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.9",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Graphs in practical situations",
+      "content_en": "1 Use and interpret graphs in practical situations\nincluding travel graphs and conversion graphs.\n2 Draw graphs from given data.\n3 Apply the idea of rate of change to simple\nkinematics involving distance–time and\nspeed–time graphs, acceleration and\ndeceleration.\n4 Calculate distance travelled as area under a\nspeed–time graph.\nIncludes estimation and interpretation of the\ngradient of a tangent at a point.\nAreas will involve linear sections of the graph only.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E2.10",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Graphs of functions",
+      "content_en": "1 Construct tables of values, and draw, recognise\nand interpret graphs for functions of the following\nforms:\n• axn (includes sums of no more than three of\nthese)\n• abx + c\nwhere n = –2, –1, \t2\n− , 0, 2\n1 , 1, 2, 3; a and c are\nrational numbers; and b is a positive integer.\n2 Solve associated equations graphically, including\nfinding and interpreting roots by graphical\nmethods.\n3 Draw and interpret graphs representing\nexponential growth and decay problems.\nExamples include:\n• y = x3 + x – 4\n• y = 2x + 3\nx2\n• y = 4\n1 × 2x.\ne.g. finding the intersection of a line and a curve.",
+      "terms": [
+        "these)"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.11",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Sketching curves",
+      "content_en": "Recognise, sketch and interpret graphs of the\nfollowing functions:\n(a) linear\n(b) quadratic\n(c) cubic\n(d) reciprocal\n(e) exponential.\nFunctions will be equivalent to:\n• ax + by = c\n• y = ax2 + bx + c\n• y = ax3 + b\n• y = ax3 + bx2 + cx\n• y x\na b\t= \t+\n• y = arx + b\nwhere a, b and c are rational numbers and r is a\nrational, positive number.\nKnowledge of turning points, roots and symmetry is\nrequired.\nKnowledge of vertical and horizontal asymptotes is\nrequired.\nFinding turning points of quadratics by completing\nthe square is required.",
+      "terms": [
+        "(a) linear",
+        "(b) quadratic",
+        "(c) cubic",
+        "(d) reciprocal",
+        "y x"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.12",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Differentiation",
+      "content_en": "1 Estimate gradients of curves by drawing\ntangents.\n2 Use the derivatives of functions of the form axn,\nwhere a is a rational constant and n is a positive\ninteger or zero, and simple sums of not more\nthan three of these.\n3 Apply differentiation to gradients and stationary\npoints (turning points).\n4 Discriminate between maxima and minima by\nany method.\nd\nd\nx\ny notation will be expected.\nMaximum and minimum points may be identified by:\n• an accurate sketch\n• use of the second differential\n• inspecting the gradient either side of a turning\npoint.\nCandidates are not expected to identify points of\ninflection.",
+      "terms": [
+        "an accurate sketch",
+        "use of the second differential"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E2.13",
+      "theme": "Algebra and graphs",
+      "tier": "extended",
+      "title": "Functions",
+      "content_en": "1 Understand functions, domain and range and\nuse function notation.\n2 Understand and find inverse functions f –1(x).\n3 Form composite functions as defined by\ngf(x) = g(f(x)).\nExamples include:\n• f (x) = 3x – 5\n• g(x) = 3(x + 4)\n• h(x) = 2x2 + 3.\ne.g. f(x) = 3\nx + 2 and g(x) = (3x + 5)2. Find fg(x).\nGive your answer as a fraction in its simplest form.\nCandidates are not expected to find the domains\nand ranges of composite functions.\nThis topic may include mapping diagrams.\n3 \tCoordinate geometry",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.1",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Coordinates",
+      "content_en": "Use and interpret Cartesian coordinates in two\ndimensions.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.2",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Drawing linear graphs",
+      "content_en": "Draw straight-line graphs for linear equations. \tExamples include:\n• y = –2x + 5\n• y = 7 – 4x\n• 3x + 2y = 5.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.3",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Gradient of linear graphs",
+      "content_en": "1 Find the gradient of a straight line.\n2 Calculate the gradient of a straight line from the\ncoordinates of two points on it.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.4",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Length and midpoint",
+      "content_en": "1 Calculate the length of a line segment.\n2 Find the coordinates of the midpoint of a line\nsegment.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.5",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Equations of linear graphs",
+      "content_en": "Interpret and obtain the equation of a straight-line\ngraph.\nQuestions may:\n• use and request lines in different forms, e.g.\nax + by = c\ny = mx + c\nx = k\n• involve finding the equation when the graph is\ngiven\n• ask for the gradient or y-intercept of a graph\nfrom an equation, e.g. find the gradient and\ny-intercept of the graph with equation\n5x + 4y = 8.\nCandidates are expected to give equations of a line\nin a fully simplified form.",
+      "terms": [
+        "given",
+        "y-intercept of the graph with equation"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.6",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Parallel lines",
+      "content_en": "Find the gradient and equation of a straight line\nparallel to a given line.\ne.g. find the equation of the line parallel to\ny = 4x – 1 that passes through (1, –3).",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E3.7",
+      "theme": "Coordinate geometry",
+      "tier": "extended",
+      "title": "Perpendicular lines",
+      "content_en": "Find the gradient and equation of a straight line\nperpendicular to a given line.\nExamples include:\n• find the gradient of a line perpendicular to\n2y = 3x + 1\n• find the equation of the perpendicular bisector\nof the line joining the points (–3, 8) and (9, –2).\n4 \tGeometry",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.1",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Geometrical terms",
+      "content_en": "3 Use and interpret the vocabulary of a circle.\nPolygons:\n• regular and irregular polygons\n• pentagon\n• hexagon\n• octagon\n• decagon.\nSolids:\n• cube\n• cuboid\n• prism\n• cylinder\n• pyramid\n• cone\n• sphere\n• hemisphere\n• frustum\n• face\n• surface\n• edge.\nIncludes the following terms:\n• centre\n• radius (plural radii)\n• diameter\n• circumference\n• semicircle\n• chord\n• tangent\n• major and minor arc\n• sector\n• segment.",
+      "terms": [
+        "regular and irregular polygons",
+        "pentagon",
+        "hexagon",
+        "octagon",
+        "cube",
+        "cuboid",
+        "prism",
+        "cylinder",
+        "pyramid",
+        "cone",
+        "sphere",
+        "hemisphere",
+        "frustum",
+        "face",
+        "surface",
+        "centre",
+        "radius (plural radii)",
+        "diameter",
+        "circumference",
+        "semicircle",
+        "chord",
+        "tangent",
+        "major and minor arc",
+        "sector"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.2",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Geometrical constructions",
+      "content_en": "1 Measure and draw lines and angles.\n2 Construct a triangle, given the lengths of all\nsides, using a ruler and pair of compasses only.\n3 Draw, use and interpret nets.\nA ruler should be used for all straight edges.\nConstructions of perpendicular bisectors and angle\nbisectors are not required.\ne.g. construct a rhombus by drawing two triangles.\nConstruction arcs must be shown.\nExamples include:\n• draw nets of cubes, cuboids, prisms and\npyramids\n• use measurements from nets to calculate\nvolumes and surface areas.",
+      "terms": [
+        "draw nets of cubes, cuboids, prisms and",
+        "pyramids",
+        "use measurements from nets to calculate"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E4.3",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Scale drawings",
+      "content_en": "1 Draw and interpret scale drawings.\n2 Use and interpret three-figure bearings.\nA ruler must be used for all straight edges.\nBearings are measured clockwise from north\n(000° to 360°).\ne.g. find the bearing of A from B if the bearing of B\nfrom A is 025°.\nIncludes an understanding of the terms north, east,\nsouth and west.\ne.g. point D is due east of point C.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.4",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Similarity",
+      "content_en": "1 Calculate lengths of similar shapes.\n2 Use the relationships between lengths and areas\nof similar shapes and lengths, surface areas and\nvolumes of similar solids.\n3 Solve problems and give simple explanations\ninvolving similarity.\nIncludes use of scale factor, e.g.\nB\nA\nB\nA\nVolume of\nVolume of\nLength of\nLength of\n= `\n` \tj\nj .\nIncludes showing that two triangles are similar\nusing geometric reasons.",
+      "terms": [
+        "Volume of",
+        "Volume of",
+        "Length of",
+        "Length of"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.5",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Symmetry",
+      "content_en": "1 Recognise line symmetry and order of rotational\nsymmetry in two dimensions.\n2 Recognise symmetry properties of prisms,\ncylinders, pyramids and cones.\nIncludes properties of triangles, quadrilaterals and\npolygons directly related to their symmetries.\ne.g. identify planes and axes of symmetry.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.6",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Angles",
+      "content_en": "1 Calculate unknown angles and give simple\nexplanations using the following geometrical\nproperties:\n• sum of angles at a point = 360°\n• sum of angles at a point on a straight line = 180°\n• vertically opposite angles are equal\n• angle sum of a triangle = 180° and angle sum\nof a quadrilateral = 360°.\n2 Calculate unknown angles and give geometric\nexplanations for angles formed within parallel lines:\n• corresponding angles are equal\n• alternate angles are equal\n• co-interior angles sum to 180° (supplementary).\n3 Know and use angle properties of regular and\nirregular polygons.\nKnowledge of 3-letter notation for angles is\nrequired, e.g. angle ABC. Candidates are expected\nto use the correct geometrical terminology when\ngiving reasons for answers.\nIncludes exterior and interior angles, and angle\nsum.",
+      "terms": [
+        "vertically opposite angles are equal",
+        "corresponding angles are equal",
+        "alternate angles are equal"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E4.7",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Circle theorems I",
+      "content_en": "Calculate unknown angles and give explanations\nusing the following geometrical properties of circles:\n• angle in a semicircle = 90°\n• angle between tangent and radius = 90°\n• angle at the centre is twice the angle at the\ncircumference\n• angles in the same segment are equal\n• opposite angles of a cyclic quadrilateral sum to\n180° (supplementary)\n• alternate segment theorem.\nCandidates are expected to use the geometrical\nproperties listed in the syllabus when giving\nreasons for answers.",
+      "terms": [
+        "circumference",
+        "angles in the same segment are equal"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E4.8",
+      "theme": "Geometry",
+      "tier": "extended",
+      "title": "Circle theorems II",
+      "content_en": "Use the following symmetry properties of circles:\n• equal chords are equidistant from the centre\n• the perpendicular bisector of a chord passes\nthrough the centre\n• tangents from an external point are equal in\nlength.\nCandidates are expected to use the geometrical\nproperties listed in the syllabus when giving\nreasons for answers.\n5 \tMensuration",
+      "terms": [
+        "through the centre"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E5.1",
+      "theme": "Mensuration",
+      "tier": "extended",
+      "title": "Units of measure",
+      "content_en": "Use metric units of mass, length, area, volume\nand capacity in practical situations and convert\nquantities into larger or smaller units.\nUnits include:\n• mm, cm, m, km\n• mm2, cm2, m2, km2\n• mm3, cm3, m3\n• ml, l\n• g, kg.\nConversion between units includes:\n• between different units of area, e.g. cm2 ↔ m2\n• between units of volume and capacity,\ne.g. m3 ↔ litres.",
+      "terms": [
+        "mm, cm, m, km",
+        "ml, l",
+        "between units of volume and capacity,"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E5.2",
+      "theme": "Mensuration",
+      "tier": "extended",
+      "title": "Area and perimeter",
+      "content_en": "Carry out calculations involving the perimeter and\narea of a rectangle, triangle, parallelogram and\ntrapezium.\nExcept for the area of a triangle, formulas are not\ngiven.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E5.3",
+      "theme": "Mensuration",
+      "tier": "extended",
+      "title": "Circles, arcs and sectors",
+      "content_en": "1 Carry out calculations involving the\ncircumference and area of a circle.\n2 Carry out calculations involving arc length and\nsector area as fractions of the circumference and\narea of a circle.\nAnswers may be asked for in terms of π.\nFormulas are given in the List of formulas.\nIncludes minor and major sectors.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E5.4",
+      "theme": "Mensuration",
+      "tier": "extended",
+      "title": "Surface area and volume",
+      "content_en": "Carry out calculations and solve problems involving\nthe surface area and volume of a:\n• cuboid\n• prism\n• cylinder\n• sphere\n• pyramid\n• cone.\nAnswers may be asked for in terms of π.\nThe following formulas are given in the List of\nformulas:\n• curved surface area of a cylinder\n• curved surface area of a cone\n• surface area of a sphere\n• volume of a prism\n• volume of a pyramid\n• volume of a cylinder\n• volume of a cone\n• volume of a sphere.\nThe term prism refers to any solid with a uniform\ncross-section, e.g. a cylindrical sector.",
+      "terms": [
+        "cuboid",
+        "prism",
+        "cylinder",
+        "sphere",
+        "pyramid",
+        "curved surface area of a cylinder",
+        "curved surface area of a cone",
+        "surface area of a sphere",
+        "volume of a prism",
+        "volume of a pyramid",
+        "volume of a cylinder",
+        "volume of a cone"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E5.5",
+      "theme": "Mensuration",
+      "tier": "extended",
+      "title": "Compound shapes and parts of shapes",
+      "content_en": "1 Carry out calculations and solve problems\ninvolving perimeters and areas of:\n• compound shapes\n• parts of shapes.\n2 Carry out calculations and solve problems\ninvolving surface areas and volumes of:\n• compound solids\n• parts of solids.\nAnswers may be asked for in terms of π.\ne.g. find the surface area and volume of a frustum.\n6 \tTrigonometry",
+      "terms": [
+        "compound shapes",
+        "compound solids"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E6.1",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Pythagoras’ theorem",
+      "content_en": "Know and use Pythagoras’ theorem.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E6.2",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Right-angled triangles",
+      "content_en": "1 Know and use the sine, cosine and tangent\nratios for acute angles in calculations involving\nsides and angles of a right-angled triangle.\n2 Solve problems in two dimensions using\nPythagoras’ theorem and trigonometry.\n3 Know that the perpendicular distance from a\npoint to a line is the shortest distance to the line.\n4 Carry out calculations involving angles of\nelevation and depression.\nAngles will be given in degrees and answers should\nbe written in degrees, with decimals correct to one\ndecimal place.\nKnowledge of bearings may be required.",
+      "terms": [],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E6.3",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Exact trigonometric values",
+      "content_en": "Know the exact values of:\n1 sin x and cos x for x = 0°, 30°, 45°, 60° and 90°.\n2 tan x for x = 0°, 30°, 45° and 60°.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E6.4",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Trigonometric functions",
+      "content_en": "1 Recognise, sketch and interpret the following\ngraphs for 0° ⩽ x ⩽ 360°:\n• y = sin x\n• y = cos x\n• y = tan x.\n2 Solve trigonometric equations involving sin x,\ncos x or tan x, for 0° ⩽ x ⩽ 360°.\ne.g. solve:\n• sin x = 2\n3 for 0° ⩽ x ⩽ 360°\n• 2 cos x + 1 = 0 for 0° ⩽ x ⩽ 360°.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E6.5",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Non-right-angled triangles",
+      "content_en": "1 Use the sine and cosine rules in calculations\ninvolving lengths and angles for any triangle.\n2 Use the formula\narea of triangle = 2\n1 ab sin C.\nIncludes problems involving obtuse angles and the\nambiguous case.\nThe sine and cosine rules and the formula for area\nof a triangle are given in the List of formulas.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E6.6",
+      "theme": "Trigonometry",
+      "tier": "extended",
+      "title": "Pythagoras’ theorem and trigonometry",
+      "content_en": "in 3D\nCarry out calculations and solve problems in\nthree dimensions using Pythagoras’ theorem\nand trigonometry, including calculating the angle\nbetween a line and a plane.\n7 \tTransformations and vectors",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E7.1",
+      "theme": "Transformations and vectors",
+      "tier": "extended",
+      "title": "Transformations",
+      "content_en": "Recognise, describe and draw the following\ntransformations:\n1 Reflection of a shape in a straight line.\n2 Rotation of a shape about a centre through\nmultiples of 90°.\n3 Enlargement of a shape from a centre by a scale\nfactor.\n4 Translation of a shape by a vector x\ny\nJ\nL\nK\nK\nN\nP\nO\nO.\nQuestions may involve combinations of\ntransformations. A ruler must be used for all straight\nedges.\nPositive, fractional and negative scale factors may\nbe used.",
+      "terms": [
+        "Questions may involve combinations of"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E7.2",
+      "theme": "Transformations and vectors",
+      "tier": "extended",
+      "title": "Vectors in two dimensions",
+      "content_en": "1 Describe a translation using a vector represented\nby x\ny\nJ\nL\nK\nK\nN\nP\nO\nO, AB or a.\n2 Add and subtract vectors.\n3 Multiply a vector by a scalar.\nVectors will be printed as AB or a.",
+      "terms": [
+        "by x"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E7.3",
+      "theme": "Transformations and vectors",
+      "tier": "extended",
+      "title": "Magnitude of a vector",
+      "content_en": "Calculate the magnitude of a vector x\ny\nJ\nL\nK\nK\nN\nP\nO\nO as\nx \ty2 \t2\n+ \t.\nThe magnitudes of vectors will be denoted by\nmodulus signs, e.g.\n• a is the magnitude of a\n• AB is the magnitude of AB.",
+      "terms": [
+        "Calculate the magnitude of a vector x",
+        "O as",
+        "a is the magnitude of a"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E7.4",
+      "theme": "Transformations and vectors",
+      "tier": "extended",
+      "title": "Vector geometry",
+      "content_en": "1 Represent vectors by directed line segments.\n2 Use position vectors.\n3 Use the sum and difference of two or more\nvectors to express given vectors in terms of two\ncoplanar vectors.\n4 Use vectors to reason and to solve geometric\nproblems.\nExamples include:\n• show that vectors are parallel\n• show that 3 points are collinear\n• solve vector problems involving ratio and\nsimilarity.\n8 \tProbability",
+      "terms": [
+        "show that vectors are parallel"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E8.1",
+      "theme": "Probability",
+      "tier": "extended",
+      "title": "Introduction to probability",
+      "content_en": "1 Understand and use the probability scale from\n0 to 1.\n2 Understand and use probability notation.\n3 Calculate the probability of a single event.\n4 Understand that the probability of an event\nnot occurring = 1 – the probability of the event\noccurring.\nP(A) is the probability of A\nP(A′) is the probability of not A\nProbabilities should be given as a fraction, decimal\nor percentage.\nProblems may require using information from\ntables, graphs or Venn diagrams.\ne.g. P(B) = 0.8, find P(B′)",
+      "terms": [
+        "P(A) is the probability of A"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E8.2",
+      "theme": "Probability",
+      "tier": "extended",
+      "title": "Relative and expected frequencies",
+      "content_en": "1 Understand relative frequency as an estimate of\nprobability.\n2 Calculate expected frequencies.\ne.g. use results of experiments with a spinner to\nestimate the probability of a given outcome.\ne.g. use probability to estimate an expected value\nfrom a population.\nIncludes understanding what is meant by fair, bias\nand random.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E8.3",
+      "theme": "Probability",
+      "tier": "extended",
+      "title": "Probability of combined events",
+      "content_en": "Calculate the probability of combined events using,\nwhere appropriate:\n• sample space diagrams\n• Venn diagrams\n• tree diagrams.\nCombined events could be with or without\nreplacement.\nThe notation P(A ∩ B) and P(A ∪ B) may be used\nin the context of Venn diagrams.\nOn tree diagrams outcomes will be written at the\nend of branches and probabilities by the side of the\nbranches.",
+      "terms": [
+        "sample space diagrams",
+        "Venn diagrams"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E8.4",
+      "theme": "Probability",
+      "tier": "extended",
+      "title": "Conditional probability",
+      "content_en": "Calculate conditional probability using Venn\ndiagrams, tree diagrams and tables.\nKnowledge of notation, P(A|B), and formulas\nrelating to conditional probability is not required.\n9 \tStatistics",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.1",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Classifying statistical data",
+      "content_en": "Classify and tabulate statistical data. \te.g. tally tables, two-way tables.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.2",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Interpreting statistical data",
+      "content_en": "1 Read, interpret and draw inferences from tables\nand statistical diagrams.\n2 Compare sets of data using tables, graphs and\nstatistical measures.\n3 Appreciate restrictions on drawing conclusions\nfrom given data.\ne.g. compare averages and measures of spread\nbetween two data sets.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.3",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Averages and measures of spread",
+      "content_en": "1 Calculate the mean, median, mode, quartiles,\nrange and interquartile range for individual data\nand distinguish between the purposes for which\nthese are used.\n2 Calculate an estimate of the mean for grouped\ndiscrete or grouped continuous data.\n3 Identify the modal class from a grouped\nfrequency distribution.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.4",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Statistical charts and diagrams",
+      "content_en": "Draw and interpret:\n(a) bar charts\n(b) pie charts\n(c) pictograms\n(d) stem-and-leaf diagrams\n(e) simple frequency distributions.\nIncludes composite (stacked) and dual (side-by-\nside) bar charts.\nStem-and-leaf diagrams should have ordered data\nwith a key.",
+      "terms": [
+        "(a) bar charts",
+        "(b) pie charts",
+        "(c) pictograms",
+        "(d) stem-and-leaf diagrams"
+      ],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.5",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Scatter diagrams",
+      "content_en": "1 Draw and interpret scatter diagrams.\n2 Understand what is meant by positive, negative\nand zero correlation.\n3 Draw by eye, interpret and use a straight line of\nbest fit.\nPlotted points should be clearly marked, for\nexample as small crosses (×).\nA line of best fit:\n• should be a single ruled line drawn by\ninspection\n• should extend across the full data set\n• does not need to coincide exactly with any of\nthe points but there should be a roughly even\ndistribution of points either side of the line over\nits entire length.",
+      "terms": [
+        "should be a single ruled line drawn by",
+        "inspection",
+        "should extend across the full data set"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    },
+    {
+      "code": "E9.6",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Cumulative frequency diagrams",
+      "content_en": "1 Draw and interpret cumulative frequency tables\nand diagrams.\n2 Estimate and interpret the median, percentiles,\nquartiles and interquartile range from cumulative\nfrequency diagrams.\nPlotted points on a cumulative frequency diagram\nshould be clearly marked, for example as small\ncrosses (×), and be joined with a smooth curve.",
+      "terms": [],
+      "content_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "code": "E9.7",
+      "theme": "Statistics",
+      "tier": "extended",
+      "title": "Histograms",
+      "content_en": "1 Draw and interpret histograms.\n2 Calculate with frequency density.\nOn histograms, the vertical axis is labelled\n‘Frequency density’.\nFrequency density is defined as\nfrequency density = frequency ÷ class width.\n4 \tDetails of the assessment\nAll candidates take two components.\nCandidates who have studied the Core subject content, or who are expected to achieve a grade D or below,\nshould be entered for Paper 1 and Paper 3. These candidates will be eligible for grades C to G.\nCandidates who have studied the Extended subject content and who are expected to achieve a grade C or\nabove should be entered for Paper 2 and Paper 4. These candidates will be eligible for grades A* to E.\nAll papers assess AO1 Knowledge and understanding of mathematical techniques and AO2 Analyse, interpret\nand communicate mathematically.\nAll papers consist of structured and unstructured questions. Structured questions contain parts, e.g. (a), (b),\n(c)(i), etc., and unstructured questions do not.\nQuestions may assess more than one topic from the subject content.\nFor all papers, candidates write their answers on the question paper. They must show all necessary working in\nthe spaces provided.\nAdditional materials for exams\nFor both Core and Extended papers, candidates should have the following geometrical instruments:\n• a pair of compasses\n• a protractor\n• a ruler.\nTracing paper may be used as an additional material for all four papers. Candidates cannot bring their own\ntracing paper but may request it during the examination.\nCandidates should have a scientific calculator for Papers 3 and 4; one with trigonometric functions is strongly\nrecommended. Algebraic or graphical calculators are not permitted. Please see the Cambridge Handbook\nat www.cambridgeinternational.org/eoguide for guidance on use of calculators in the examinations.\nCalculators are not allowed for Paper 1 and Paper 2.\nThe Additional materials list for exams is updated before each series. You can view the list for the relevant\nseries and year on our website in the Phase 4 – Before the exams section of the Cambridge Exams Officer’s\nGuide at www.cambridgeinternational.org/eoguide\nCore assessment\nPaper 1 Non-calculator (Core)\nWritten paper, 1 hour 30 minutes, 80 marks\nUse of a calculator is not allowed.\nCandidates answer all questions.\nThis paper consists of questions based on the Core subject content, except for C1.14 Using a calculator.\nThis paper will be weighted at 50% of the total qualification.\nThis is a compulsory component for Core candidates.\nThis written paper is an externally set assessment, marked by Cambridge.\nPaper 3 Calculator (Core)\nWritten paper, 1 hour 30 minutes, 80 marks\nA scientific calculator is required.\nCandidates answer all questions.\nThis paper consists of questions based on the Core subject content.\nCandidates should give non-exact numerical answers correct to 3 significant figures, or 1 decimal place for\nangles in degrees, unless a different level of accuracy is specified in the question.\nTo earn accuracy marks, candidates should avoid rounding figures until they have their final answer. Where\ncandidates need to use a final answer in later parts of the question, they should use the value of the final\nanswer before it was rounded.\nCandidates should use the value of π from their calculator or the value of 3.142.\nThis paper will be weighted at 50% of the total qualification.\nThis is a compulsory component for Core candidates.\nThis written paper is an externally set assessment, marked by Cambridge.\nExtended assessment\nPaper 2 Non-calculator (Extended)\nWritten paper, 2 hours, 100 marks\nUse of a calculator is not allowed.\nCandidates answer all questions.\nThis paper consists of questions based on the Extended subject content, except for E1.14 Using a calculator.\nThis paper will be weighted at 50% of the total qualification.\nThis is a compulsory component for Extended candidates.\nThis written paper is an externally set assessment, marked by Cambridge.\nPaper 4 Calculator (Extended)\nWritten paper, 2 hours, 100 marks\nA scientific calculator is required.\nCandidates answer all questions.\nThis paper consists of questions based on the Extended subject content.\nCandidates should give non-exact numerical answers correct to 3 significant figures, or 1 decimal place for\nangles in degrees, unless a different level of accuracy is specified in the question.\nTo earn accuracy marks, candidates should avoid rounding figures until they have their final answer. Where\ncandidates need to use a final answer in later parts of the question, they should use the value of the final\nanswer before it was rounded.\nCandidates should use the value of π from their calculator or the value of 3.142.\nThis paper will be weighted at 50% of the total qualification.\nThis is a compulsory component for Extended candidates.\nThis written paper is an externally set assessment, marked by Cambridge.",
+      "terms": [
+        "Frequency density is defined as",
+        "Additional materials for exams",
+        "a pair of compasses",
+        "a protractor",
+        "Core assessment",
+        "Extended assessment"
+      ],
+      "content_cn": "QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"
+    }
+  ],
+  "terms": [
+    {
+      "term": "natural numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "integers (positive, zero and negative)",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "prime numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "square numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cube numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "common factors",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "common multiples",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "rational and irrational numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Universal set",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "squares",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "square roots",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cubes",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cube roots",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "proper fractions",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "improper fractions",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "mixed numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "decimals",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "negative numbers",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "give ratios in their simplest form",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "divide a quantity in a given ratio",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "hourly rates of pay",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "exchange rates between currencies",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "flow rates",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "pressure",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "density",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "deposit",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "discount",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "earnings",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Factorise means factorise fully,",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "the subject only appears once",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(a) linear",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "use and request lines in the forms",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "given",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cube",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cuboid",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "prism",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cylinder",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "pyramid",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "cone",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "face",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "surface",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "centre",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "radius (plural radii)",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "diameter",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "circumference",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "semicircle",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "chord",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "tangent",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "arc",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "sector",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "draw nets of cubes, cuboids, prisms and",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "pyramids",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "use measurements from nets to calculate",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "vertically opposite angles are equal",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "corresponding angles are equal",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "alternate angles are equal",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "mm, cm, m, km",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "ml, l",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "between units of volume and capacity,",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "sphere",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "curved surface area of a cylinder",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "curved surface area of a cone",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "surface area of a sphere",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "volume of a prism",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "volume of a pyramid",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "volume of a cylinder",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "volume of a cone",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "compound shapes",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "compound solids",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "sample space diagrams",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Venn diagrams",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(a) bar charts",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(b) pie charts",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(c) pictograms",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(d) stem-and-leaf diagrams",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "should be a single ruled line drawn by",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "inspection",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "should extend across the full data set",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "and fractions and vice versa,",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "figure, estimate the value of",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "measured to the nearest centimetre",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "find the lower bound of the speed given",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "KK",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "completing the square and by use of the",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "the subject appears twice",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "these)",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(b) quadratic",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(c) cubic",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "(d) reciprocal",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "y x",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "an accurate sketch",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "use of the second differential",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "y-intercept of the graph with equation",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "regular and irregular polygons",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "pentagon",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "hexagon",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "octagon",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "hemisphere",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "frustum",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "major and minor arc",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Volume of",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Length of",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "angles in the same segment are equal",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "through the centre",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Questions may involve combinations of",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "by x",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Calculate the magnitude of a vector x",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "O as",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "a is the magnitude of a",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "show that vectors are parallel",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "P(A) is the probability of A",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Frequency density is defined as",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Additional materials for exams",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "a pair of compasses",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "a protractor",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Core assessment",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    },
+    {
+      "term": "Extended assessment",
+      "definition_cn": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN  24 HOURS 00 MINUTES 00 SECONDS VISIT HTTPS://MYMEMORY.TRANSLATED.NET/DOC/USAGELIMITS.PHP TO TRANSLATE MORE"
+    }
+  ]
+}

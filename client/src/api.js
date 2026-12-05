@@ -69,12 +69,14 @@ export const api = {
   deleteGroup: (id) => request('DELETE', `/groups/${id}`),
   updateGroup: (id, name, description) => request('PUT', `/groups/${id}`, { name, description }),
 
-  // Words
+  // Words（词汇/知识点统一，kind 区分）
   getWords: (groupId) => request('GET', `/groups/${groupId}/words`),
-  importWords: (groupId, text) => request('POST', `/groups/${groupId}/words/import`, { text }),
-  createWord: (groupId, word, englishDef, chineseDef) => request('POST', `/groups/${groupId}/words`, { word, englishDef, chineseDef }),
-  updateWord: (id, word, englishDef, chineseDef) => request('PUT', `/words/${id}`, { word, englishDef, chineseDef }),
+  importWords: (groupId, text, kind) => request('POST', `/groups/${groupId}/words/import`, { text, kind }),
+  createWord: (groupId, data) => request('POST', `/groups/${groupId}/words`, data),
+  updateWord: (id, data) => request('PUT', `/words/${id}`, data),
   deleteWord: (id) => request('DELETE', `/words/${id}`),
+  // 大纲自动导入（按学科 syllabus_code，自动建组）
+  importSyllabus: (data) => request('POST', '/syllabus/import', data),
 
   // 题库（阶段 3）
   getQuestions: (groupId) => request('GET', `/groups/${groupId}/questions`),

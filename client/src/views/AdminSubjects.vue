@@ -35,7 +35,7 @@
           <span class="subject-icon">{{ s.icon }}</span>
           <div>
             <div class="subject-name">{{ s.name }} <span class="text-light">· {{ s.key }}</span></div>
-            <div class="text-light mt-4">排序 {{ s.sort || 0 }} · {{ groupsOf(s.key) }} 个分组</div>
+            <div class="text-light mt-4">排序 {{ s.sort || 0 }} · {{ groupsOf(s.key) }} 个分组<span v-if="s.syllabus_code"> · 代码 {{ s.syllabus_code }}</span></div>
           </div>
         </div>
         <div class="subject-actions">
@@ -98,6 +98,10 @@
           <label>排序</label>
           <input v-model.number="subjectForm.sort" type="number" class="input">
         </div>
+        <div class="field">
+          <label>学科代码（Cambridge 大纲编号，如 0580；可留空）</label>
+          <input v-model="subjectForm.syllabus_code" class="input" placeholder="如：0580">
+        </div>
         <div class="flex gap-8 mt-16">
           <button class="btn btn-ghost flex-1" @click="subjectModal = null">取消</button>
           <button class="btn btn-primary flex-1" @click="saveSubject">保存</button>
@@ -123,7 +127,7 @@ const groups = ref([])
 const stageModal = ref(null)
 const subjectModal = ref(null)
 const stageForm = ref({ key: '', name: '', icon: '🎓', sort: 0 })
-const subjectForm = ref({ key: '', name: '', icon: '📘', sort: 0 })
+const subjectForm = ref({ key: '', name: '', icon: '📘', sort: 0, syllabus_code: '' })
 
 const currentStage = computed(() => stages.value.find(s => s.key === activeStage.value) || { key: 'igcse', name: 'IGCSE', icon: '🎓' })
 
@@ -179,8 +183,8 @@ async function removeStage(st) {
 function openSubjectModal(s) {
   subjectModal.value = s ? { id: s.id, key: s.key } : { id: null, key: '' }
   subjectForm.value = s
-    ? { key: s.key, name: s.name, icon: s.icon || '📘', sort: s.sort || 0 }
-    : { key: '', name: '', icon: '📘', sort: 0 }
+    ? { key: s.key, name: s.name, icon: s.icon || '📘', sort: s.sort || 0, syllabus_code: s.syllabus_code || '' }
+    : { key: '', name: '', icon: '📘', sort: 0, syllabus_code: '' }
 }
 async function saveSubject() {
   if (!subjectForm.value.name.trim()) return alert('请填写名称')

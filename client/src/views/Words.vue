@@ -17,6 +17,7 @@
       <button v-if="isAdmin" class="btn btn-ghost" @click="exportGroup">💾 导出本组</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="importFromSyllabus">📥 从大纲导入</button>
     </div>
 
     <!-- 手动添加表单 -->
@@ -37,6 +38,10 @@
         <div class="word-main">
           <div class="word-top">
             <div class="word-name">{{ w.word }}</div>
+            <span v-if="w.is_syllabus" class="badge-syllabus">📌 大纲</span>
+            <span v-if="w.code" class="badge-code">{{ w.code }}</span>
+            <span v-if="w.theme" class="badge-theme">{{ w.theme }}</span>
+            <span v-if="w.tier" class="badge-tier">{{ w.tier === 'extended' ? 'Extended' : 'Core' }}</span>
             <span v-if="phoneOf(w)" class="word-phone">{{ phoneOf(w) }}</span>
             <button class="speak-btn" @click.stop="speak(w.word)" title="朗读">🔊</button>
             <span v-if="w.mastered" class="badge-mastered">已掌握</span>
@@ -47,7 +52,7 @@
             </span>
           </div>
           <div class="word-def">{{ w.english_def }}</div>
-          <div class="word-def cn">{{ w.chinese_def }}</div>
+          <div v-if="w.chinese_def" class="word-def cn">{{ w.chinese_def }}</div>
           <div class="word-stats text-light">
             答对 {{ w.correct_count || 0 }}
             <span v-if="w.next_review"> · 下次复习: {{ formatTime(w.next_review) }}</span>
@@ -142,7 +147,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { speak as playSpeak, preloadVoices, getAccent } from '../speech.js'
 import { isAdmin } from '../session.js'
-import { CATEGORY_MODES, MODE_META, categoryName } from '../subjects.js'
+import { CATEGORY_MODES, MODE_META, categoryName, getSubjects } from '../subjects.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -276,7 +281,12 @@ function toggleAddForm() {
 async function addWord() {
   if (!newWord.value.word) return
   try {
-    await api.createWord(groupId, newWord.value.word, newWord.value.englishDef, newWord.value.chineseDef)
+    await api.createWord(groupId, {
+      word: newWord.value.word,
+      englishDef: newWord.value.englishDef,
+      chineseDef: newWord.value.chineseDef,
+      kind: category.value
+    })
     newWord.value = { word: '', englishDef: '', chineseDef: '' }
     await loadData()
   } catch (e) {
@@ -310,7 +320,10 @@ async function saveEdit() {
   const f = editForm.value
   if (!f.word.trim()) { editHint.value = `${termWord.value}不能为空`; return }
   try {
-    await api.updateWord(f.id, f.word.trim(), f.englishDef, f.chineseDef)
+    await api.updateWord(f.id, {
+      word: f.word.trim(), englishDef: f.englishDef, chineseDef: f.chineseDef,
+      kind: category.value
+    })
     showEdit.value = false
     await loadData()
   } catch (e) {
@@ -321,8 +334,43 @@ async function saveEdit() {
 async function doImport() {
   try {
     importResult.value = null
-    const result = await api.importWords(groupId, importText.value)
+    const result = await api.importWords(groupId, importText.value, category.value)
     importResult.value = result
+    await loadData()
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+// 从 Cambridge 大纲自动导入（依据学科 syllabus_code，自动建组写数据）
+async function importFromSyllabus() {
+  const code = group.value && group.value.subject
+  const stage = group.value && group.value.stage
+  if (!confirm('从 Cambridge 大纲自动导入该学科的知识点 + 大纲词汇？依据学科代码（如 0580）自动建组，重复项跳过。')) return
+  try {
+    // 加载该学科的大纲 JSON（public/syllabus/<code>.json，文件名=学科代码）
+    const subj = getSubjects().find(s => s.stage_key === stage && s.key === code)
+    const scode = subj && subj.syllabus_code
+    if (!scode) { alert('该学科未配置学科代码，请先在后台「⚙️ 配置」里填写（如 0580）'); return }
+    const resp = await fetch(`${import.meta.env.BASE_URL}syllabus/${scode}.json`)
+    if (!resp.ok) { alert(`未找到 ${scode} 的大纲数据文件`); return }
+    const data = await resp.json()
+
+    // 知识点 items：term=编号+标题，english_def=学习目标英文，chinese_def=中文
+    const kItems = (data.items || []).map(it => ({
+      term: `${it.code} ${it.title}`,
+      english_def: it.content_en,
+      chinese_def: it.content_cn,
+      code: it.code, theme: it.theme, tier: it.tier
+    }))
+    // 大纲词汇 items：term=术语，english_def=英文，chinese_def=中文
+    const vItems = (data.terms || []).map(t => ({
+      term: t.term, english_def: t.term, chinese_def: t.definition_cn
+    }))
+
+    const kRes = await api.importSyllabus({ stage_key: stage, subject_key: code, items: kItems, category: 'knowledge' })
+    const vRes = await api.importSyllabus({ stage_key: stage, subject_key: code, items: vItems, category: 'vocab' })
+    alert(`✅ 大纲导入完成：\n知识点新增 ${kRes.inserted} 条，跳过重复 ${kRes.skipped} 条\n大纲词汇新增 ${vRes.inserted} 条，跳过重复 ${vRes.skipped} 条`)
     await loadData()
   } catch (e) {
     alert(e.message)
@@ -386,6 +434,26 @@ function formatTime(isoStr) {
   background: #fef2f2; color: #dc2626;
   border: 1px solid #fecaca;
   font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+.badge-syllabus {
+  background: #fff7ed; color: #ea580c;
+  border: 1px solid #fed7aa;
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+.badge-code {
+  background: #eef2ff; color: #4f46e5;
+  border: 1px solid #c7d2fe;
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+.badge-theme {
+  background: #f0fdf4; color: #16a34a;
+  border: 1px solid #bbf7d0;
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+}
+.badge-tier {
+  background: #f5f3ff; color: #7c3aed;
+  border: 1px solid #ddd6fe;
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 600;
 }
 .edit-label { font-size: 0.85rem; color: var(--text-light); font-weight: 600; }
 .word-def { color: var(--text); font-size: 0.95rem; margin: 2px 0; }
