@@ -14,6 +14,7 @@
         {{ m.label }}
       </button>
       <button v-if="isAdmin && modeRows.length" class="btn btn-ghost" @click="openStartPage">⚙️ 起始页</button>
+      <button v-if="isAdmin" class="btn btn-ghost" @click="exportGroup">💾 导出本组</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="toggleAddForm">+ 单个添加</button>
       <button v-if="isAdmin" class="btn btn-ghost" @click="showImport = true">📥 批量导入</button>
     </div>
@@ -127,6 +128,7 @@
         </div>
         <div v-if="importResult" class="mt-16 text-center">
           <span class="text-success">✅ 成功导入 {{ importResult.success }} 个</span>
+          <span v-if="importResult.skipped > 0" class="text-light ml-8">⏭️ 跳过重复 {{ importResult.skipped }} 个</span>
           <span v-if="importResult.failed > 0" class="text-error ml-8">❌ 失败 {{ importResult.failed }} 个</span>
         </div>
       </div>
@@ -321,6 +323,24 @@ async function doImport() {
     await loadData()
   } catch (e) {
     alert(e.message)
+  }
+}
+
+// 单分组备份（含该组的学习进度与起始页设置）
+async function exportGroup() {
+  try {
+    const data = await api.exportData('group', groupId)
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    const d = new Date()
+    a.href = url
+    a.download = `group-${groupId}-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    alert('✅ 本组备份已下载')
+  } catch (e) {
+    alert('导出失败: ' + e.message)
   }
 }
 

@@ -61,6 +61,17 @@ CREATE TABLE IF NOT EXISTS mode_config (
   FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
 );
 
+-- 每个用户在分组内的出词顺序与续学位置
+CREATE TABLE IF NOT EXISTS study_progress (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL,
+  group_id     INTEGER NOT NULL,
+  order_mode   TEXT DEFAULT 'random',
+  last_word_id INTEGER,
+  updated_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, group_id)
+);
+
 -- 用户已确认采用的起始页（点「从该页开始」后写入）
 CREATE TABLE IF NOT EXISTS user_mode_progress (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

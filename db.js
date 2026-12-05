@@ -39,6 +39,8 @@ async function initDatabase() {
       user_id INTEGER NOT NULL,
       name TEXT NOT NULL,
       description TEXT,
+      subject TEXT DEFAULT 'english',
+      category TEXT DEFAULT 'vocab',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id)
     )
@@ -80,6 +82,51 @@ async function initDatabase() {
     const nameIdx = res[0].columns.indexOf('name');
     return res[0].values.some(row => row[nameIdx] === column);
   };
+
+  // 各模式的起始页（管理员设置，全组共享）
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS mode_config (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL,
+      mode TEXT NOT NULL,
+      start_page INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(group_id, mode)
+    )
+  `);
+
+  // 用户已确认采用的起始页
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS user_mode_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      group_id INTEGER NOT NULL,
+      mode TEXT NOT NULL,
+      start_page INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, group_id, mode)
+    )
+  `);
+
+  // 出词顺序与续学位置
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS study_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      group_id INTEGER NOT NULL,
+      order_mode TEXT DEFAULT 'random',
+      last_word_id INTEGER,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, group_id)
+    )
+  `);
+
+  if (!hasColumn('groups', 'subject')) {
+    _db.run("ALTER TABLE groups ADD COLUMN subject TEXT DEFAULT 'english'");
+  }
+  if (!hasColumn('groups', 'category')) {
+    _db.run("ALTER TABLE groups ADD COLUMN category TEXT DEFAULT 'vocab'");
+  }
 
   if (!hasColumn('users', 'role')) {
     _db.run("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");

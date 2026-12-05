@@ -2,14 +2,17 @@
   <div class="container">
     <div class="flex justify-between items-center flex-wrap gap-8">
       <h1>{{ subjectLabel }} · {{ categoryLabel }}</h1>
-      <div class="flex gap-8 flex-wrap" v-if="isAdmin && supported">
-        <button class="btn btn-ghost btn-sm" @click="doExport">⚡ 导出备份</button>
-        <button class="btn btn-ghost btn-sm" @click="triggerImport">📥 导入 JSON</button>
-        <button v-if="category === 'vocab'" class="btn btn-ghost btn-sm" :disabled="filling" @click="fillPhonetics">
-          {{ filling ? '⏳ 补全中…' : '🔤 立即补全音标' }}
-        </button>
-        <input ref="fileInput" type="file" accept=".json" style="display:none" @change="handleImport">
-        <button class="btn btn-primary btn-sm" @click="showCreate = true">+ 新建分组</button>
+      <div class="flex gap-8 flex-wrap" v-if="supported">
+        <button class="btn btn-ghost btn-sm" @click="doExportProgress">💾 备份我的进度</button>
+        <template v-if="isAdmin">
+          <button class="btn btn-ghost btn-sm" @click="doExport">⚡ 全库备份</button>
+          <button class="btn btn-ghost btn-sm" @click="triggerImport">📥 导入 JSON</button>
+          <button v-if="category === 'vocab'" class="btn btn-ghost btn-sm" :disabled="filling" @click="fillPhonetics">
+            {{ filling ? '⏳ 补全中…' : '🔤 立即补全音标' }}
+          </button>
+          <input ref="fileInput" type="file" accept=".json" style="display:none" @change="handleImport">
+          <button class="btn btn-primary btn-sm" @click="showCreate = true">+ 新建分组</button>
+        </template>
       </div>
     </div>
 
@@ -60,6 +63,41 @@
         </div>
       </div>
     </template>
+
+    <!-- 导入预检弹窗 -->
+    <div class="modal" v-if="showImportModal" @click.self="showImportModal = false">
+      <div class="modal-content card">
+        <h2>📥 导入备份</h2>
+        <p class="text-light mt-8" v-if="preview">
+          {{ preview.scope === 'group' ? '单分组备份' : '全库备份' }}
+          <span v-if="preview.exported_by"> · 导出者：{{ preview.exported_by }}</span>
+          <span v-if="preview.version"> · 格式 v{{ preview.version }}</span>
+        </p>
+
+        <div class="import-mode mt-16">
+          <button :class="['mode-btn', importMode === 'merge' ? 'active' : '']" @click="switchImportMode('merge')">
+            合并（推荐）
+          </button>
+          <button :class="['mode-btn', importMode === 'replace' ? 'active' : '']" @click="switchImportMode('replace')">
+            替换
+          </button>
+        </div>
+
+        <div class="preview-box mt-16" v-if="preview">
+          <div>新增分组：{{ preview.groups_new }} · 匹配分组：{{ preview.groups_matched }}</div>
+          <div>新增条目：{{ preview.words_new }} · 更新条目：{{ preview.words_updated }}</div>
+          <div v-if="importMode === 'replace'" class="text-error mt-8">
+            ⚠️ 将清空 {{ preview.will_clear_groups }} 个分组、{{ preview.will_clear_words }} 个条目
+          </div>
+        </div>
+
+        <div class="flex gap-8 mt-16 flex-wrap">
+          <button class="btn btn-ghost flex-1" @click="showImportModal = false">取消</button>
+          <button class="btn btn-ghost flex-1" @click="doImport(true)">先备份再导入</button>
+          <button class="btn btn-primary flex-1" @click="doImport(false)">直接导入</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 新建/编辑弹窗 -->
     <div class="modal" v-if="showCreate || editingGroup" @click.self="closeModal">
@@ -116,25 +154,45 @@ watch(() => [route.params.subject, route.params.category], loadGroups)
 
 // ========== 导出 / 导入 ==========
 
+const showImportModal = ref(false)
+const importFile = ref(null)
+const importMode = ref('merge')
+const preview = ref(null)
+
+function stamp() {
+  const d = new Date()
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
+}
+
+function downloadJson(data, name) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 async function doExport() {
   try {
-    const data = await api.exportData()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    const d = new Date()
-    a.href = url
-    a.download = `vocab-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    alert('✅ 导出成功！文件已下载')
+    downloadJson(await api.exportData('full'), `study-backup-${stamp()}.json`)
+    alert('✅ 全库备份已下载（含学习进度）')
   } catch (e) {
     alert('导出失败: ' + e.message)
   }
 }
 
+async function doExportProgress() {
+  try {
+    downloadJson(await api.exportProgress(), `my-progress-${stamp()}.json`)
+    alert('✅ 我的学习进度已下载（只含你自己的记录）')
+  } catch (e) {
+    alert('备份失败: ' + e.message)
+  }
+}
+
 function triggerImport() {
-  if (!confirm('⚠️ 导入会**替换**当前所有数据（分组、单词、学习记录）！\n确定要继续吗？')) return
   fileInput.value?.click()
 }
 
@@ -142,15 +200,56 @@ async function handleImport(e) {
   const file = e.target.files[0]
   if (!file) return
   try {
-    const text = await file.text()
-    const data = JSON.parse(text)
-    const result = await api.importData(data)
-    alert(`✅ 导入成功！恢复 ${result.groups} 个分组，${result.words} 个单词`)
+    const data = JSON.parse(await file.text())
+
+    // 进度备份：只写当前账号，不动词库
+    if (data.scope === 'progress') {
+      const who = data.exported_by ? `「${data.exported_by}」的` : ''
+      if (!confirm(`这是${who}学习进度备份，将写入你当前账号，不会改动词库。继续？`)) return
+      const r = await api.importProgress(data)
+      alert(`✅ 进度恢复完成：匹配 ${r.matched} 条，未匹配 ${r.unmatched} 条，续学位置 ${r.progress_imported} 条`)
+      return
+    }
+
+    importFile.value = data
+    importMode.value = 'merge'
+    preview.value = await api.previewImport(data, 'merge')
+    showImportModal.value = true
+  } catch (e) {
+    alert('读取文件失败: ' + e.message)
+  } finally {
+    e.target.value = ''
+  }
+}
+
+async function switchImportMode(m) {
+  if (!importFile.value || m === importMode.value) return
+  importMode.value = m
+  try {
+    preview.value = await api.previewImport(importFile.value, m)
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+async function doImport(withBackup) {
+  if (!importFile.value) return
+  const p = preview.value || {}
+  if (importMode.value === 'replace') {
+    const ok = confirm(
+      `⚠️ 替换模式会删除 ${p.will_clear_groups || 0} 个分组、${p.will_clear_words || 0} 个条目，且无法撤销。\n确定继续？`)
+    if (!ok) return
+  }
+  try {
+    if (withBackup) {
+      downloadJson(await api.exportData('full'), `study-snapshot-${stamp()}.json`)
+    }
+    const r = await api.importData(importFile.value, importMode.value)
+    showImportModal.value = false
+    alert(`✅ 导入完成\n新增分组 ${r.groups_created} · 匹配分组 ${r.groups_matched}\n新增条目 ${r.words_created} · 更新 ${r.words_updated}\n恢复学习记录 ${r.records_imported}（未匹配 ${r.records_unmatched}）`)
     await loadGroups()
   } catch (e) {
     alert('导入失败: ' + e.message)
-  } finally {
-    e.target.value = ''
   }
 }
 
@@ -221,6 +320,27 @@ async function deleteGroup(id) {
 
 <style scoped>
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.import-mode { display: flex; gap: 8px; }
+.mode-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-light);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.mode-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.preview-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
 .tab-btn {
   padding: 8px 14px;
   border: 1px solid var(--border);

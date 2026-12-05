@@ -289,22 +289,31 @@ app.post('/api/users/:id/role', auth, requireAdmin, (req, res) => {
 
 // 词库共享：所有登录用户看到同一份分组
 app.get('/api/groups', auth, (req, res) => {
+  const where = [];
+  const params = [];
+  if (req.query.subject) { where.push('g.subject = ?'); params.push(req.query.subject); }
+  if (req.query.category) { where.push('g.category = ?'); params.push(req.query.category); }
+
   const groups = query(`
     SELECT g.*, COUNT(w.id) as word_count
     FROM groups g
     LEFT JOIN words w ON w.group_id = g.id
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     GROUP BY g.id
     ORDER BY g.created_at DESC
-  `);
+  `, params);
   res.json(groups);
 });
 
 app.post('/api/groups', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
+  const subject = req.body.subject || 'english';
+  const category = req.body.category || 'vocab';
   if (!name) return res.status(400).json({ error: '分组名称不能为空' });
-  const id = runInsert('INSERT INTO groups (user_id, name, description) VALUES (?, ?, ?)',
-    [req.userId, name, description || '']);
-  res.json({ id, name, description });
+  const id = runInsert(
+    'INSERT INTO groups (user_id, name, description, subject, category) VALUES (?, ?, ?, ?, ?)',
+    [req.userId, name, description || '', subject, category]);
+  res.json({ id, name, description, subject, category });
 });
 
 app.delete('/api/groups/:id', auth, requireAdmin, (req, res) => {
@@ -315,8 +324,15 @@ app.delete('/api/groups/:id', auth, requireAdmin, (req, res) => {
 
 app.put('/api/groups/:id', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
-  const cnt = runCheck('UPDATE groups SET name = ?, description = ? WHERE id = ?',
-    [name, description || '', req.params.id]);
+  const subject = req.body.subject;
+  const category = req.body.category;
+  const cnt = subject || category
+    ? runCheck(`
+        UPDATE groups SET name = ?, description = ?,
+          subject = COALESCE(?, subject), category = COALESCE(?, category)
+        WHERE id = ?`, [name, description || '', subject || null, category || null, req.params.id])
+    : runCheck('UPDATE groups SET name = ?, description = ? WHERE id = ?',
+      [name, description || '', req.params.id]);
   if (cnt === 0) return res.status(404).json({ error: '分组不存在' });
   res.json({ ok: true });
 });
@@ -352,7 +368,11 @@ app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
   if (!text) return res.status(400).json({ error: '内容不能为空' });
 
   const lines = text.split(/\r?\n/).filter(l => l.trim());
-  let success = 0, failed = 0;
+  let success = 0, failed = 0, skipped = 0;
+
+  // 组内去重：重复单词（忽略大小写）跳过，避免同一文件导入两次条目翻倍
+  const seen = new Set(
+    query('SELECT LOWER(word) AS w FROM words WHERE group_id = ?', [groupId]).map(r => r.w));
 
   for (const line of lines) {
     try {
@@ -371,6 +391,10 @@ app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
       }
       if (!word) { failed++; continue; }
 
+      const lower = word.toLowerCase();
+      if (seen.has(lower)) { skipped++; continue; }
+      seen.add(lower);
+
       const wordId = runInsert('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)',
         [groupId, word, englishDef, chineseDef]);
       run('INSERT OR IGNORE INTO learning_records (user_id, word_id) VALUES (?, ?)', [req.userId, wordId]);
@@ -383,7 +407,7 @@ app.post('/api/groups/:id/words/import', auth, requireAdmin, (req, res) => {
   // 导入完成后后台补全音标
   schedulePhoneticFill(groupId);
 
-  res.json({ success, failed });
+  res.json({ success, skipped, failed });
 });
 
 app.post('/api/groups/:id/words', auth, requireAdmin, (req, res) => {
@@ -555,79 +579,615 @@ app.get('/api/stats', auth, (req, res) => {
   res.json({ ...stats, accuracy });
 });
 
-// ============== 数据导出 / 导入 ==============
+// ============== 出词顺序与起始页（与线上版一致） ==============
 
-// 导出全库词库 + 当前账号的学习记录（仅管理员）
+// 续学进度：每个用户 + 分组各一份
+app.get('/api/groups/:id/progress', auth, (req, res) => {
+  const row = queryOne(
+    'SELECT order_mode, last_word_id FROM study_progress WHERE user_id = ? AND group_id = ?',
+    [req.userId, req.params.id]);
+  res.json({
+    order_mode: row && row.order_mode === 'order' ? 'order' : 'random',
+    last_word_id: row && row.last_word_id != null ? Number(row.last_word_id) : null
+  });
+});
+
+app.put('/api/groups/:id/progress', auth, (req, res) => {
+  const mode = req.body.order_mode === 'order' ? 'order' : 'random';
+  const lastWordId = req.body.last_word_id != null && req.body.last_word_id !== ''
+    ? Number(req.body.last_word_id) : null;
+  const groupId = req.params.id;
+
+  const old = queryOne('SELECT id, last_word_id FROM study_progress WHERE user_id = ? AND group_id = ?',
+    [req.userId, groupId]);
+  if (old) {
+    run('UPDATE study_progress SET order_mode = ?, last_word_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [mode, lastWordId == null ? old.last_word_id : lastWordId, old.id]);
+  } else {
+    run('INSERT INTO study_progress (user_id, group_id, order_mode, last_word_id) VALUES (?, ?, ?, ?)',
+      [req.userId, groupId, mode, lastWordId]);
+  }
+  res.json({ ok: true, order_mode: mode, last_word_id: lastWordId });
+});
+
+const GAME_MODES = ['flashcard', 'spelling', 'choice'];
+
+// 管理员设置的起始页（全组共享）
+app.get('/api/groups/:id/mode-config', auth, (req, res) => {
+  const map = {};
+  GAME_MODES.forEach(m => { map[m] = 1; });
+  query('SELECT mode, start_page FROM mode_config WHERE group_id = ?', [req.params.id])
+    .forEach(r => { if (GAME_MODES.includes(r.mode)) map[r.mode] = Number(r.start_page) || 1; });
+  res.json(map);
+});
+
+app.put('/api/groups/:id/mode-config', auth, requireAdmin, (req, res) => {
+  const mode = req.body.mode;
+  if (!GAME_MODES.includes(mode)) return res.status(400).json({ error: '无效的模式' });
+  const page = Math.max(1, Number(req.body.start_page) || 1);
+  const groupId = req.params.id;
+  const old = queryOne('SELECT id FROM mode_config WHERE group_id = ? AND mode = ?', [groupId, mode]);
+  if (old) run('UPDATE mode_config SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
+  else run('INSERT INTO mode_config (group_id, mode, start_page) VALUES (?, ?, ?)', [groupId, mode, page]);
+  res.json({ ok: true, mode, start_page: page });
+});
+
+// 当前用户已确认采用的起始页
+app.get('/api/groups/:id/mode-progress', auth, (req, res) => {
+  const map = {};
+  query('SELECT mode, start_page FROM user_mode_progress WHERE user_id = ? AND group_id = ?',
+    [req.userId, req.params.id])
+    .forEach(r => { map[r.mode] = Number(r.start_page) || 1; });
+  res.json(map);
+});
+
+app.put('/api/groups/:id/mode-progress', auth, (req, res) => {
+  const mode = req.body.mode;
+  if (!GAME_MODES.includes(mode)) return res.status(400).json({ error: '无效的模式' });
+  const page = Math.max(1, Number(req.body.start_page) || 1);
+  const groupId = req.params.id;
+  const old = queryOne('SELECT id FROM user_mode_progress WHERE user_id = ? AND group_id = ? AND mode = ?',
+    [req.userId, groupId, mode]);
+  if (old) run('UPDATE user_mode_progress SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
+  else run('INSERT INTO user_mode_progress (user_id, group_id, mode, start_page) VALUES (?, ?, ?, ?)',
+    [req.userId, groupId, mode, page]);
+  res.json({ ok: true, mode, start_page: page });
+});
+
+// ============== 数据导出 / 导入（JSON v3） ==============
+
+const IO_VERSION = 3;
+const MAX_GROUPS = 200;
+const MAX_WORDS = 20000;
+
+// 分组唯一键：学科 + 分类 + 名称（名称忽略大小写）
+function groupKey(g) {
+  const subject = (g && g.subject) || 'english';
+  const category = (g && g.category) || 'vocab';
+  const name = String((g && g.name) || '').trim().toLowerCase();
+  return `${subject}|${category}|${name}`;
+}
+
+// 兼容旧客户端：没有 data 包装时，body 本身就是备份内容，且按替换模式处理
+function parsePayload(body) {
+  const hasData = !!(body && body.data && typeof body.data === 'object');
+  const data = hasData ? body.data : body;
+  let mode = body && body.mode;
+  if (mode !== 'merge' && mode !== 'replace') mode = hasData ? 'merge' : 'replace';
+  return { data, mode };
+}
+
+// 导出全库或单个分组（含当前账号的学习进度）
+function buildExport(userId, scope, groupId) {
+  const user = queryOne('SELECT username FROM users WHERE id = ?', [userId]);
+  let groups;
+  if (scope === 'group') {
+    groups = query('SELECT * FROM groups WHERE id = ?', [groupId]);
+    if (!groups.length) return null;
+  } else {
+    groups = query('SELECT * FROM groups ORDER BY id');
+  }
+  const groupIds = new Set(groups.map(g => Number(g.id)));
+
+  const words = scope === 'group'
+    ? query('SELECT * FROM words WHERE group_id = ? ORDER BY id', [groupId])
+    : query('SELECT * FROM words ORDER BY group_id, id');
+  const wordIds = new Set(words.map(w => Number(w.id)));
+
+  const records = query('SELECT * FROM learning_records WHERE user_id = ?', [userId]);
+  const study = query('SELECT * FROM study_progress WHERE user_id = ?', [userId]);
+  const cfg = query('SELECT * FROM mode_config');
+  const ump = query('SELECT * FROM user_mode_progress WHERE user_id = ?', [userId]);
+
+  return {
+    version: IO_VERSION,
+    scope,
+    exported_at: new Date().toISOString(),
+    exported_by: user ? user.username : '',
+    groups,
+    words,
+    learning_records: records
+      .filter(r => wordIds.has(Number(r.word_id)))
+      .map(r => ({
+        word_id: Number(r.word_id),
+        level: Number(r.level) || 0,
+        correct_count: Number(r.correct_count) || 0,
+        wrong_count: Number(r.wrong_count) || 0,
+        last_reviewed: r.last_reviewed || null,
+        next_review: r.next_review || null,
+        mastered: Number(r.mastered) || 0,
+        mistake_streak: Number(r.mistake_streak) || 0
+      })),
+    study_progress: study
+      .filter(r => groupIds.has(Number(r.group_id)))
+      .map(r => ({
+        group_id: Number(r.group_id),
+        order_mode: r.order_mode === 'order' ? 'order' : 'random',
+        last_word_id: r.last_word_id == null ? null : Number(r.last_word_id)
+      })),
+    mode_config: cfg
+      .filter(r => groupIds.has(Number(r.group_id)))
+      .map(r => ({ group_id: Number(r.group_id), mode: r.mode, start_page: Number(r.start_page) || 1 })),
+    user_mode_progress: ump
+      .filter(r => groupIds.has(Number(r.group_id)))
+      .map(r => ({ group_id: Number(r.group_id), mode: r.mode, start_page: Number(r.start_page) || 1 })),
+    questions: [],
+    exams: []
+  };
+}
+
 app.get('/api/export', auth, requireAdmin, (req, res) => {
+  const scope = req.query.scope === 'group' ? 'group' : 'full';
+  if (scope === 'group' && !req.query.group_id) {
+    return res.status(400).json({ error: '缺少 group_id' });
+  }
   try {
-    const groups = query('SELECT * FROM groups ORDER BY id')
-    const words = query('SELECT * FROM words ORDER BY group_id, id')
-    const records = query('SELECT * FROM learning_records WHERE user_id = ?', [req.userId])
+    const data = buildExport(req.userId, scope, req.query.group_id);
+    if (!data) return res.status(404).json({ error: '分组不存在' });
+    res.json(data);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: '导出失败' });
+  }
+});
+
+// 只导出当前账号的学习进度（含可读定位信息）
+app.get('/api/export/progress', auth, (req, res) => {
+  try {
+    const user = queryOne('SELECT username FROM users WHERE id = ?', [req.userId]);
+    const records = query(`
+      SELECT g.subject, g.category, g.name AS group_name, w.word,
+             lr.level, lr.correct_count, lr.wrong_count, lr.last_reviewed,
+             lr.next_review, lr.mastered, lr.mistake_streak
+      FROM learning_records lr
+      JOIN words w  ON w.id = lr.word_id
+      JOIN groups g ON g.id = w.group_id
+      WHERE lr.user_id = ?
+      ORDER BY g.id, w.id
+    `, [req.userId]);
+
+    const study = query(`
+      SELECT g.subject, g.category, g.name AS group_name,
+             sp.order_mode, w.word AS last_word
+      FROM study_progress sp
+      JOIN groups g ON g.id = sp.group_id
+      LEFT JOIN words w ON w.id = sp.last_word_id
+      WHERE sp.user_id = ?
+    `, [req.userId]);
+
+    const modes = query(`
+      SELECT g.subject, g.category, g.name AS group_name, ump.mode, ump.start_page
+      FROM user_mode_progress ump
+      JOIN groups g ON g.id = ump.group_id
+      WHERE ump.user_id = ?
+    `, [req.userId]);
 
     res.json({
-      version: 2,
+      version: IO_VERSION,
+      scope: 'progress',
       exported_at: new Date().toISOString(),
-      groups,
-      words,
-      learning_records: records
-    })
+      exported_by: user ? user.username : '',
+      records: records.map(r => ({
+        subject: r.subject || 'english',
+        category: r.category || 'vocab',
+        group: r.group_name,
+        word: r.word,
+        level: Number(r.level) || 0,
+        correct_count: Number(r.correct_count) || 0,
+        wrong_count: Number(r.wrong_count) || 0,
+        last_reviewed: r.last_reviewed || null,
+        next_review: r.next_review || null,
+        mastered: Number(r.mastered) || 0,
+        mistake_streak: Number(r.mistake_streak) || 0
+      })),
+      study_progress: study.map(r => ({
+        subject: r.subject || 'english',
+        category: r.category || 'vocab',
+        group: r.group_name,
+        order_mode: r.order_mode === 'order' ? 'order' : 'random',
+        last_word: r.last_word || ''
+      })),
+      user_mode_progress: modes.map(r => ({
+        subject: r.subject || 'english',
+        category: r.category || 'vocab',
+        group: r.group_name,
+        mode: r.mode,
+        start_page: Number(r.start_page) || 1
+      }))
+    });
   } catch (e) {
-    console.error(e)
-    res.status(500).json({ error: '导出失败' })
+    console.error(e);
+    res.status(500).json({ error: '导出进度失败' });
   }
-})
+});
 
-// 从 JSON 导入（会替换全库词库与所有学习记录，仅管理员）
-app.post('/api/import', auth, requireAdmin, (req, res) => {
-  const data = req.body
+// 预检：只统计，不写库
+function analyzeImport(data, mode) {
+  const scope = data && data.scope === 'group' ? 'group' : 'full';
+  const groupsIn = Array.isArray(data && data.groups) ? data.groups : [];
+  const wordsIn = Array.isArray(data && data.words) ? data.words : [];
+
+  let groupsNew = 0, groupsMatched = 0, wordsNew = 0, wordsUpdated = 0;
+  let willClearGroups = 0, willClearWords = 0;
+
+  if (mode === 'replace' && scope === 'full') {
+    const g = queryOne('SELECT COUNT(*) AS c FROM groups');
+    const w = queryOne('SELECT COUNT(*) AS c FROM words');
+    willClearGroups = g ? Number(g.c) : 0;
+    willClearWords = w ? Number(w.c) : 0;
+    groupsNew = groupsIn.length;
+    wordsNew = wordsIn.length;
+  } else if (mode === 'replace' && scope === 'group') {
+    const byKey = new Map(query('SELECT id, name, subject, category FROM groups')
+      .map(g => [groupKey(g), g]));
+    const src = groupsIn[0];
+    const target = src ? byKey.get(groupKey(src)) : null;
+    if (target) {
+      groupsMatched = 1;
+      willClearGroups = 1;
+      const c = queryOne('SELECT COUNT(*) AS c FROM words WHERE group_id = ?', [target.id]);
+      willClearWords = c ? Number(c.c) : 0;
+    } else {
+      groupsNew = 1;
+    }
+    wordsNew = wordsIn.length;
+  } else {
+    const byKey = new Map(query('SELECT id, name, subject, category FROM groups')
+      .map(g => [groupKey(g), g]));
+    const targetOfSrc = new Map();
+    for (const g of groupsIn) {
+      const hit = byKey.get(groupKey(g));
+      if (hit) { groupsMatched++; targetOfSrc.set(Number(g.id), Number(hit.id)); }
+      else groupsNew++;
+    }
+    const wordIndex = new Set();
+    for (const gid of new Set(targetOfSrc.values())) {
+      query('SELECT LOWER(word) AS w FROM words WHERE group_id = ?', [gid])
+        .forEach(r => wordIndex.add(`${gid}|${r.w}`));
+    }
+    for (const w of wordsIn) {
+      const targetId = targetOfSrc.get(Number(w.group_id));
+      const key = `${targetId}|${String(w.word || '').toLowerCase()}`;
+      if (targetId && wordIndex.has(key)) wordsUpdated++;
+      else wordsNew++;
+    }
+  }
+
+  return {
+    ok: true, scope, mode,
+    version: Number(data && data.version) || 0,
+    exported_by: (data && data.exported_by) || '',
+    groups_new: groupsNew, groups_matched: groupsMatched,
+    words_new: wordsNew, words_updated: wordsUpdated,
+    will_clear_groups: willClearGroups, will_clear_words: willClearWords
+  };
+}
+
+app.post('/api/import/preview', auth, requireAdmin, (req, res) => {
+  const { data, mode } = parsePayload(req.body);
   if (!data || !Array.isArray(data.groups)) {
-    return res.status(400).json({ error: '无效的 JSON 文件' })
+    return res.status(400).json({ error: '无效的 JSON 文件' });
+  }
+  if (data.groups.length > MAX_GROUPS) return res.status(400).json({ error: `分组数量超过上限 ${MAX_GROUPS}` });
+  if (Array.isArray(data.words) && data.words.length > MAX_WORDS) {
+    return res.status(400).json({ error: `条目数量超过上限 ${MAX_WORDS}，请分批导入` });
+  }
+  try {
+    res.json(analyzeImport(data, mode));
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: '预检失败: ' + e.message });
+  }
+});
+
+// 单分组替换：只清空这个分组的词与相关进度
+function clearOneGroup(groupId) {
+  const db = getDb();
+  const ids = query('SELECT id FROM words WHERE group_id = ?', [groupId]).map(r => Number(r.id));
+  for (const id of ids) db.run('DELETE FROM learning_records WHERE word_id = ?', [id]);
+  db.run('DELETE FROM study_progress WHERE group_id = ?', [groupId]);
+  db.run('DELETE FROM mode_config WHERE group_id = ?', [groupId]);
+  db.run('DELETE FROM user_mode_progress WHERE group_id = ?', [groupId]);
+  db.run('DELETE FROM words WHERE group_id = ?', [groupId]);
+}
+
+function runImport(userId, data, mode) {
+  const db = getDb();
+  const now = () => new Date().toISOString();
+  const lastId = () => {
+    const r = queryOne('SELECT last_insert_rowid() AS id');
+    return r ? Number(r.id) : null;
+  };
+
+  const scope = data.scope === 'group' ? 'group' : 'full';
+  const groupsIn = data.groups || [];
+  const wordsIn = data.words || [];
+  if (!groupsIn.length) throw new Error('文件中没有分组');
+
+  const stats = {
+    ok: true, scope, mode,
+    groups_created: 0, groups_matched: 0,
+    words_created: 0, words_updated: 0, words_skipped: 0,
+    records_imported: 0, records_unmatched: 0, progress_imported: 0
+  };
+  const groupMap = new Map();
+  const wordMap = new Map();
+
+  if (mode === 'replace' && scope === 'full') {
+    db.run('DELETE FROM learning_records');
+    db.run('DELETE FROM user_mode_progress');
+    db.run('DELETE FROM mode_config');
+    db.run('DELETE FROM study_progress');
+    db.run('DELETE FROM words');
+    db.run('DELETE FROM groups');
+
+    for (const g of groupsIn) {
+      db.run('INSERT INTO groups (id, user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [Number(g.id), userId, g.name, g.description || '', g.subject || 'english',
+          g.category || 'vocab', g.created_at || now()]);
+      groupMap.set(Number(g.id), Number(g.id));
+    }
+    stats.groups_created = groupsIn.length;
+
+    for (const w of wordsIn) {
+      db.run('INSERT INTO words (id, group_id, word, english_def, chinese_def, us_phone, uk_phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [Number(w.id), Number(w.group_id), w.word, w.english_def || '', w.chinese_def || '',
+          w.us_phone || '', w.uk_phone || '', w.created_at || now()]);
+      wordMap.set(Number(w.id), Number(w.id));
+    }
+    stats.words_created = wordsIn.length;
+  } else {
+    let existing = query('SELECT * FROM groups');
+    const byKey = new Map(existing.map(g => [groupKey(g), g]));
+
+    if (mode === 'replace' && scope === 'group') {
+      const src = groupsIn[0];
+      const target = byKey.get(groupKey(src));
+      if (target) {
+        clearOneGroup(Number(target.id));
+        groupMap.set(Number(src.id), Number(target.id));
+        stats.groups_matched = 1;
+        existing = existing.filter(g => Number(g.id) !== Number(target.id));
+      }
+    }
+
+    for (const g of groupsIn) {
+      if (groupMap.has(Number(g.id))) continue;
+      const hit = mode === 'merge' ? byKey.get(groupKey(g)) : null;
+      if (hit) {
+        groupMap.set(Number(g.id), Number(hit.id));
+        stats.groups_matched++;
+      } else {
+        db.run('INSERT INTO groups (user_id, name, description, subject, category, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          [userId, g.name, g.description || '', g.subject || 'english', g.category || 'vocab', now()]);
+        groupMap.set(Number(g.id), lastId());
+        stats.groups_created++;
+      }
+    }
+
+    const wordIndex = new Map();
+    for (const gid of new Set(groupMap.values())) {
+      query('SELECT id, LOWER(word) AS w FROM words WHERE group_id = ?', [gid])
+        .forEach(r => wordIndex.set(`${gid}|${r.w}`, Number(r.id)));
+    }
+
+    for (const w of wordsIn) {
+      const targetGid = groupMap.get(Number(w.group_id));
+      if (!targetGid) { stats.words_skipped++; continue; }
+      const key = `${targetGid}|${String(w.word || '').toLowerCase()}`;
+      const hitId = wordIndex.get(key);
+      const us = w.us_phone || '';
+      const uk = w.uk_phone || '';
+
+      if (hitId) {
+        db.run(`UPDATE words SET english_def = ?, chinese_def = ?,
+          us_phone = CASE WHEN us_phone IS NULL OR us_phone = '' THEN ? ELSE us_phone END,
+          uk_phone = CASE WHEN uk_phone IS NULL OR uk_phone = '' THEN ? ELSE uk_phone END
+          WHERE id = ?`,
+          [w.english_def || '', w.chinese_def || '', us, uk, hitId]);
+        wordMap.set(Number(w.id), hitId);
+        stats.words_updated++;
+      } else {
+        db.run('INSERT INTO words (group_id, word, english_def, chinese_def, us_phone, uk_phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [targetGid, w.word, w.english_def || '', w.chinese_def || '', us, uk, now()]);
+        const id = lastId();
+        wordIndex.set(key, id);
+        wordMap.set(Number(w.id), id);
+        stats.words_created++;
+      }
+    }
+  }
+
+  // 学习记录：按 wordMap 还原到当前账号
+  for (const r of data.learning_records || []) {
+    const wordId = wordMap.get(Number(r.word_id));
+    if (!wordId) { stats.records_unmatched++; continue; }
+    const old = queryOne('SELECT id FROM learning_records WHERE user_id = ? AND word_id = ?', [userId, wordId]);
+    const params = [
+      Number(r.level) || 0, Number(r.correct_count) || 0, Number(r.wrong_count) || 0,
+      r.last_reviewed || null, r.next_review || null, Number(r.mastered) || 0,
+      Number(r.mistake_streak) || 0
+    ];
+    if (old) {
+      db.run(`UPDATE learning_records SET level = ?, correct_count = ?, wrong_count = ?,
+        last_reviewed = ?, next_review = ?, mastered = ?, mistake_streak = ? WHERE id = ?`,
+        [...params, old.id]);
+    } else {
+      db.run(`INSERT INTO learning_records
+        (user_id, word_id, level, correct_count, wrong_count, last_reviewed, next_review, mastered, mistake_streak)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, wordId, ...params]);
+    }
+    stats.records_imported++;
+  }
+
+  // 续学进度
+  for (const p of data.study_progress || []) {
+    const gid = groupMap.get(Number(p.group_id));
+    if (!gid) continue;
+    const lastWordId = p.last_word_id == null ? null : (wordMap.get(Number(p.last_word_id)) || null);
+    const old = queryOne('SELECT id, last_word_id FROM study_progress WHERE user_id = ? AND group_id = ?', [userId, gid]);
+    if (old) {
+      db.run('UPDATE study_progress SET order_mode = ?, last_word_id = COALESCE(?, last_word_id), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [p.order_mode === 'order' ? 'order' : 'random', lastWordId, old.id]);
+    } else {
+      db.run('INSERT INTO study_progress (user_id, group_id, order_mode, last_word_id) VALUES (?, ?, ?, ?)',
+        [userId, gid, p.order_mode === 'order' ? 'order' : 'random', lastWordId]);
+    }
+    stats.progress_imported++;
+  }
+
+  // 管理员起始页配置
+  for (const m of data.mode_config || []) {
+    const gid = groupMap.get(Number(m.group_id));
+    if (!gid || !m.mode) continue;
+    const page = Math.max(1, Number(m.start_page) || 1);
+    const old = queryOne('SELECT id FROM mode_config WHERE group_id = ? AND mode = ?', [gid, m.mode]);
+    if (old) db.run('UPDATE mode_config SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
+    else db.run('INSERT INTO mode_config (group_id, mode, start_page) VALUES (?, ?, ?)', [gid, m.mode, page]);
+  }
+
+  // 学生已确认的起始页
+  for (const m of data.user_mode_progress || []) {
+    const gid = groupMap.get(Number(m.group_id));
+    if (!gid || !m.mode) continue;
+    const page = Math.max(1, Number(m.start_page) || 1);
+    const old = queryOne('SELECT id FROM user_mode_progress WHERE user_id = ? AND group_id = ? AND mode = ?',
+      [userId, gid, m.mode]);
+    if (old) db.run('UPDATE user_mode_progress SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
+    else db.run('INSERT INTO user_mode_progress (user_id, group_id, mode, start_page) VALUES (?, ?, ?, ?)',
+      [userId, gid, m.mode, page]);
+  }
+
+  saveDatabase();
+  return stats;
+}
+
+app.post('/api/import', auth, requireAdmin, (req, res) => {
+  const { data, mode } = parsePayload(req.body);
+  if (!data || !Array.isArray(data.groups)) {
+    return res.status(400).json({ error: '无效的 JSON 文件' });
+  }
+  if (data.groups.length > MAX_GROUPS) return res.status(400).json({ error: `分组数量超过上限 ${MAX_GROUPS}` });
+  if (Array.isArray(data.words) && data.words.length > MAX_WORDS) {
+    return res.status(400).json({ error: `条目数量超过上限 ${MAX_WORDS}，请分批导入` });
   }
 
   try {
-    // 全库替换：先清空学习记录、单词、分组
-    run('DELETE FROM learning_records')
-    run('DELETE FROM words')
-    run('DELETE FROM groups')
-
-    // 插入分组
-    const groupIdMap = {}  // 旧ID → 新ID
-    for (const g of data.groups) {
-      const newId = runInsert('INSERT INTO groups (user_id, name, description) VALUES (?, ?, ?)',
-        [req.userId, g.name, g.description || ''])
-      groupIdMap[g.id] = newId
-    }
-
-    // 插入单词（含音标）
-    const wordIdMap = {}
-    for (const w of data.words || []) {
-      const newGroupId = groupIdMap[w.group_id]
-      if (!newGroupId) continue
-      const newId = runInsert(
-        'INSERT INTO words (group_id, word, english_def, chinese_def, us_phone, uk_phone) VALUES (?, ?, ?, ?, ?, ?)',
-        [newGroupId, w.word, w.english_def || '', w.chinese_def || '', w.us_phone || '', w.uk_phone || ''])
-      wordIdMap[w.id] = newId
-    }
-
-    // 插入学习记录（只恢复当前账号的）
-    for (const r of data.learning_records || []) {
-      const newWordId = wordIdMap[r.word_id]
-      if (!newWordId) continue
-      run(`INSERT INTO learning_records (user_id, word_id, level, correct_count, wrong_count, last_reviewed, next_review, mastered)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [req.userId, newWordId, r.level || 0, r.correct_count || 0, r.wrong_count || 0,
-         r.last_reviewed || null, r.next_review || null, r.mastered || 0])
-    }
-
-    // 导入的词若缺音标，后台补全
-    schedulePhoneticFill(null)
-
-    res.json({ ok: true, groups: data.groups.length, words: Object.keys(wordIdMap).length })
+    const stats = runImport(req.userId, data, mode);
+    schedulePhoneticFill(null);
+    res.json(stats);
   } catch (e) {
-    console.error(e)
-    res.status(500).json({ error: '导入失败: ' + e.message })
+    console.error(e);
+    res.status(500).json({ error: '导入失败: ' + e.message });
   }
-})
+});
+
+// 只恢复学习进度：用「学科+分类+分组名+小写单词」定位，不依赖 id
+function progressKey(subject, category, group, word) {
+  return `${subject || 'english'}|${category || 'vocab'}|${String(group || '').trim().toLowerCase()}|${String(word || '').trim().toLowerCase()}`;
+}
+
+app.post('/api/import/progress', auth, (req, res) => {
+  const data = req.body && req.body.data ? req.body.data : req.body;
+  if (!data || data.scope !== 'progress') {
+    return res.status(400).json({ error: '请选择进度备份文件' });
+  }
+
+  const db = getDb();
+  const stats = { ok: true, matched: 0, unmatched: 0, progress_imported: 0 };
+
+  try {
+    const index = new Map();
+    query(`
+      SELECT w.id AS word_id, LOWER(w.word) AS word,
+             g.name AS group_name, g.subject, g.category, g.id AS group_id
+      FROM words w JOIN groups g ON g.id = w.group_id
+    `).forEach(w => {
+      index.set(progressKey(w.subject, w.category, w.group_name, w.word),
+        { wordId: Number(w.word_id), groupId: Number(w.group_id) });
+    });
+
+    for (const r of data.records || []) {
+      const hit = index.get(progressKey(r.subject, r.category, r.group, r.word));
+      if (!hit) { stats.unmatched++; continue; }
+      const old = queryOne('SELECT id FROM learning_records WHERE user_id = ? AND word_id = ?', [req.userId, hit.wordId]);
+      const params = [
+        Number(r.level) || 0, Number(r.correct_count) || 0, Number(r.wrong_count) || 0,
+        r.last_reviewed || null, r.next_review || null, Number(r.mastered) || 0,
+        Number(r.mistake_streak) || 0
+      ];
+      if (old) {
+        db.run(`UPDATE learning_records SET level = ?, correct_count = ?, wrong_count = ?,
+          last_reviewed = ?, next_review = ?, mastered = ?, mistake_streak = ? WHERE id = ?`,
+          [...params, old.id]);
+      } else {
+        db.run(`INSERT INTO learning_records
+          (user_id, word_id, level, correct_count, wrong_count, last_reviewed, next_review, mastered, mistake_streak)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [req.userId, hit.wordId, ...params]);
+      }
+      stats.matched++;
+    }
+
+    for (const p of data.study_progress || []) {
+      const hit = index.get(progressKey(p.subject, p.category, p.group, p.last_word));
+      const groupRow = hit
+        ? { id: hit.groupId }
+        : queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
+          [p.subject || 'english', p.category || 'vocab', String(p.group || '').toLowerCase()]);
+      if (!groupRow) continue;
+      const old = queryOne('SELECT id FROM study_progress WHERE user_id = ? AND group_id = ?',
+        [req.userId, groupRow.id]);
+      if (old) {
+        db.run('UPDATE study_progress SET order_mode = ?, last_word_id = COALESCE(?, last_word_id), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          [p.order_mode === 'order' ? 'order' : 'random', hit ? hit.wordId : null, old.id]);
+      } else {
+        db.run('INSERT INTO study_progress (user_id, group_id, order_mode, last_word_id) VALUES (?, ?, ?, ?)',
+          [req.userId, groupRow.id, p.order_mode === 'order' ? 'order' : 'random', hit ? hit.wordId : null]);
+      }
+      stats.progress_imported++;
+    }
+
+    for (const m of data.user_mode_progress || []) {
+      const groupRow = queryOne('SELECT id FROM groups WHERE subject = ? AND category = ? AND LOWER(name) = ?',
+        [m.subject || 'english', m.category || 'vocab', String(m.group || '').toLowerCase()]);
+      if (!groupRow || !m.mode) continue;
+      const page = Math.max(1, Number(m.start_page) || 1);
+      const old = queryOne('SELECT id FROM user_mode_progress WHERE user_id = ? AND group_id = ? AND mode = ?',
+        [req.userId, groupRow.id, m.mode]);
+      if (old) db.run('UPDATE user_mode_progress SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
+      else db.run('INSERT INTO user_mode_progress (user_id, group_id, mode, start_page) VALUES (?, ?, ?, ?)',
+        [req.userId, groupRow.id, m.mode, page]);
+    }
+
+    saveDatabase();
+    res.json(stats);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: '恢复进度失败: ' + e.message });
+  }
+});
 
 // ============== 音标接口 ==============
 

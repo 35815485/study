@@ -26,7 +26,8 @@
 | 🔄 遗忘曲线 | L0–L8 九级，按间隔自动安排复习 |
 | 👑 账号管理 | 页面内授予/取消管理员 |
 | 📱 手机适配 | 768px / 420px 断点，按钮触摸高度 ≥44px |
-| ⚡ 数据备份 | 导出/导入 JSON（仅管理员） |
+| ⚡ 数据备份 | JSON v3：全库 / 单分组 / 我的进度三种备份；导入支持合并与替换，可先快照再导入 |
+| 🧹 导入去重 | 文本批量导入与 JSON 合并都按单词去重，重复内容跳过并计数 |
 
 ---
 
@@ -99,6 +100,9 @@ npm install
 ```
 
 ### 2. 启动后端（端口 8000）
+
+> 本地 Express 版已与线上对齐：含学科/分类、起始页、续学进度与导入导出 v3。
+> 数据库文件位于 `TMPDIR`（未设置时为项目下 `data/vocab.db`）。
 
 ```bash
 cd vocab-app
@@ -176,6 +180,26 @@ thermocouple@A temperature sensor made of two metals<br>热电偶：由两种金
 
 ---
 
+## 备份与恢复（JSON v3）
+
+| 类型 | 入口 | 内容 |
+|------|------|------|
+| 全库备份 | 学科分类页「⚡ 全库备份」（管理员） | 全部分组、条目、音标、**本人**学习记录、续学进度、起始页设置 |
+| 单分组备份 | 分组内「💾 导出本组」（管理员） | 该分组内容 + 该组相关进度 |
+| 我的进度 | 学科分类页「💾 备份我的进度」 | 只有本人学习记录与进度，不含词库（所有账号可用） |
+
+导入流程：选文件 → **预检**（显示新增/更新/将清空数量）→ 选模式 → 导入。
+
+- **合并**（默认）：分组按 `学科 + 分类 + 名称` 匹配；组内单词按小写单词匹配。
+  已存在时更新英文/中文释义，音标只在现值为空时补，不覆盖已有发音数据。
+- **替换**：全库替换会清空六张表；单分组替换只清该分组（含该组的学习记录与进度）。
+- 「先备份再导入」会先把当前全库下载成 `study-snapshot-日期.json`，再执行导入。
+- 合并导入按 `word_id` 映射还原学习记录；单独的进度文件按
+  `学科 + 分类 + 分组名 + 小写单词` 定位，改库重建后也能对上。
+- 单次限制：分组 ≤ 200、条目 ≤ 20000；超出请分批导入。
+
+---
+
 ## 发音与音标
 
 **发音**（`client/src/speech.js` + `GET /api/audio`）
@@ -246,8 +270,11 @@ thermocouple@A temperature sensor made of two metals<br>热电偶：由两种金
 | POST | `/api/review/submit` | 登录 | 提交答题结果 |
 | POST | `/api/review/reset/:wordId` | 登录 | 重置进度 |
 | GET | `/api/stats` | 登录 | 学习统计 |
-| GET | `/api/export` | 管理员 | 导出 JSON |
-| POST | `/api/import` | 管理员 | 导入 JSON（全库替换） |
+| GET | `/api/export` | 管理员 | 导出 JSON（`scope=full\|group`，含进度） |
+| GET | `/api/export/progress` | 登录 | 导出本人学习进度 |
+| POST | `/api/import/preview` | 管理员 | 导入预检，只统计不写库 |
+| POST | `/api/import` | 管理员 | 导入 JSON（`mode=merge\|replace`） |
+| POST | `/api/import/progress` | 登录 | 恢复本人学习进度 |
 | GET | `/api/phonetic?word=` | 登录 | 查询音标 |
 | POST | `/api/phonetics/fill` | 管理员 | 批量补全音标 |
 | GET | `/api/audio?word=&accent=` | 公开 | 发音音频代理 |

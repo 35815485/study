@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "build": "npm --prefix client install --no-audit --no-fund && npm --prefix client run build",
-    "cf:dev": "wrangler pages dev client/dist --d1=DB=vocab-db",
+    "cf:dev": "wrangler pages dev client/dist --d1=DB=study-db",
     "cf:deploy": "wrangler pages deploy client/dist"
   },
   "dependencies": {

@@ -210,6 +210,12 @@ router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => 
   const lines = String(text).split(/\r?\n/).filter(l => l.trim());
   const statements = [];
   let failed = 0;
+  let skipped = 0;
+
+  // 组内去重：同一单词（忽略大小写）重复导入时跳过，避免条目翻倍
+  const existing = await all(c.env.DB,
+    'SELECT LOWER(word) AS w FROM words WHERE group_id = ?', [groupId]);
+  const seen = new Set(existing.map(r => r.w));
 
   for (const line of lines) {
     const atIdx = line.indexOf('@');
@@ -229,6 +235,10 @@ router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => 
     }
     if (!word) { failed++; continue; }
 
+    const lower = word.toLowerCase();
+    if (seen.has(lower)) { skipped++; continue; }
+    seen.add(lower);
+
     statements.push(c.env.DB
       .prepare('INSERT INTO words (group_id, word, english_def, chinese_def) VALUES (?, ?, ?, ?)')
       .bind(groupId, word, englishDef, chineseDef));
@@ -244,7 +254,7 @@ router.post('/groups/:id/words/import', requireAuth, requireAdmin, async (c) => 
 
   await schedulePhoneticFill(c.env.DB, execCtx(c), groupId);
 
-  return c.json({ success: statements.length, failed });
+  return c.json({ success: statements.length, skipped, failed });
 });
 
 router.post('/groups/:id/words', requireAuth, requireAdmin, async (c) => {

@@ -90,8 +90,17 @@ export const api = {
   getStats: () => request('GET', '/stats'),
 
   // Export / Import
-  exportData: () => request('GET', '/export'),
-  importData: (json) => request('POST', '/import', json)
+  exportData: (scope = 'full', groupId) => {
+    const qs = new URLSearchParams();
+    if (scope && scope !== 'full') qs.set('scope', scope);
+    if (groupId) qs.set('group_id', groupId);
+    const q = qs.toString();
+    return request('GET', '/export' + (q ? '?' + q : ''));
+  },
+  exportProgress: () => request('GET', '/export/progress'),
+  previewImport: (data, mode = 'merge') => request('POST', '/import/preview', { data, mode }),
+  importData: (data, mode = 'merge') => request('POST', '/import', { data, mode }),
+  importProgress: (data) => request('POST', '/import/progress', { data })
 };
 
 export const auth = { getToken, setToken };
