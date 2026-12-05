@@ -114,9 +114,14 @@ async function buildExport(db, userId, scope, groupId) {
         mode: r.mode,
         start_page: Number(r.start_page) || 1
       })),
-    // 阶段 3/4 预留，未来填入内容不需要再升版本
-    questions: [],
-    exams: []
+    // 题库 / 考核（阶段 3 / 4）：题目、试卷、答卷
+    questions: scope === 'group'
+      ? await all(db, 'SELECT * FROM questions WHERE group_id = ? ORDER BY id', [groupId])
+      : await all(db, 'SELECT * FROM questions ORDER BY group_id, id'),
+    exams: scope === 'group'
+      ? await all(db, 'SELECT * FROM exams WHERE group_id = ? ORDER BY id', [groupId])
+      : await all(db, 'SELECT * FROM exams ORDER BY group_id, id'),
+    exam_records: scope === 'group' ? [] : await all(db, 'SELECT * FROM exam_records')
   };
 }
 
@@ -374,9 +379,12 @@ async function runImport(db, userId, data, mode) {
   const groupMap = new Map(); // 文件内 group.id -> 实际 group.id
   const wordMap = new Map();  // 文件内 word.id  -> 实际 word.id
 
-  // 全库替换：清空六张表后按原 ID 重建
+  // 全库替换：清空九张表后按原 ID 重建
   if (mode === 'replace' && scope === 'full') {
     await batch(db, [
+      db.prepare('DELETE FROM exam_records'),
+      db.prepare('DELETE FROM exams'),
+      db.prepare('DELETE FROM questions'),
       db.prepare('DELETE FROM learning_records'),
       db.prepare('DELETE FROM user_mode_progress'),
       db.prepare('DELETE FROM mode_config'),
@@ -540,6 +548,79 @@ async function runImport(db, userId, data, mode) {
         start_page = excluded.start_page,
         updated_at = CURRENT_TIMESTAMP
     `, [userId, gid, m.mode, Math.max(1, Number(m.start_page) || 1)]);
+  }
+
+  // ===== 题库题目（阶段 3）：按 group 映射 + 题干去重，合并模式下只补缺失 =====
+  const qMap = new Map(); // 文件内 question.id -> 实际 question.id
+  if (Array.isArray(data.questions) && data.questions.length) {
+    // 收集目标分组的现有题目索引：group_id + 题干
+    const qIndex = new Map();
+    for (const gid of new Set(groupMap.values())) {
+      const rows = await all(db, 'SELECT id, stem FROM questions WHERE group_id = ?', [gid]);
+      rows.forEach(r => qIndex.set(`${gid}|${String(r.stem || '').trim()}`, Number(r.id)));
+    }
+    for (const q of data.questions) {
+      const targetGid = groupMap.get(Number(q.group_id));
+      if (!targetGid) continue;
+      const stemKey = `${targetGid}|${String(q.stem || '').trim()}`;
+      const hitId = qIndex.get(stemKey);
+      if (hitId) {
+        // 更新（解析等，保留 answer）
+        await run(db,
+          'UPDATE questions SET option_a = ?, option_b = ?, option_c = ?, option_d = ?, answer = ?, explain = ? WHERE id = ?',
+          [q.option_a || '', q.option_b || '', q.option_c || null, q.option_d || null,
+            String(q.answer || '').trim().toUpperCase(), q.explain || '', hitId]);
+        qMap.set(Number(q.id), hitId);
+      } else {
+        const newId = await insert(db,
+          'INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [targetGid, q.stem, q.option_a || '', q.option_b || '', q.option_c || null, q.option_d || null,
+            String(q.answer || '').trim().toUpperCase(), q.explain || '', q.created_at || nowIso()]);
+        qIndex.set(stemKey, Number(newId));
+        qMap.set(Number(q.id), Number(newId));
+      }
+    }
+  }
+
+  // ===== 考核试卷（阶段 4）=====
+  const eMap = new Map(); // 文件内 exam.id -> 实际 exam.id
+  if (Array.isArray(data.exams) && data.exams.length) {
+    const eIndex = new Map();
+    for (const gid of new Set(groupMap.values())) {
+      const rows = await all(db, 'SELECT id, name FROM exams WHERE group_id = ?', [gid]);
+      rows.forEach(r => eIndex.set(`${gid}|${String(r.name || '').trim()}`, Number(r.id)));
+    }
+    for (const e of data.exams) {
+      const targetGid = groupMap.get(Number(e.group_id));
+      if (!targetGid) continue;
+      const key = `${targetGid}|${String(e.name || '').trim()}`;
+      const hitId = eIndex.get(key);
+      if (hitId) {
+        await run(db,
+          'UPDATE exams SET question_count = ?, time_limit_minutes = ? WHERE id = ?',
+          [Math.max(1, Number(e.question_count) || 10), Math.max(1, Number(e.time_limit_minutes) || 15), hitId]);
+        eMap.set(Number(e.id), hitId);
+      } else {
+        const newId = await insert(db,
+          'INSERT INTO exams (group_id, name, question_count, time_limit_minutes, created_at) VALUES (?, ?, ?, ?, ?)',
+          [targetGid, e.name, Math.max(1, Number(e.question_count) || 10),
+            Math.max(1, Number(e.time_limit_minutes) || 15), e.created_at || nowIso()]);
+        eIndex.set(key, Number(newId));
+        eMap.set(Number(e.id), Number(newId));
+      }
+    }
+  }
+
+  // ===== 答卷（阶段 4，只恢复当前账号）=====
+  if (Array.isArray(data.exam_records) && data.exam_records.length) {
+    for (const r of data.exam_records) {
+      const eid = eMap.get(Number(r.exam_id));
+      if (!eid) continue;
+      await run(db,
+        'INSERT INTO exam_records (exam_id, user_id, score, total, answers, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [eid, userId, Number(r.score) || 0, Number(r.total) || 0,
+          r.answers || '{}', r.started_at || null, r.finished_at || null]);
+    }
   }
 
   return stats;

@@ -15,6 +15,9 @@ const routes = [
   // 旧地址兼容
   { path: '/groups', redirect: '/s/igcse/english/vocab' },
   { path: '/groups/:id/words', component: () => import('../views/Words.vue'), meta: { requiresAuth: true } },
+  // 题库 / 考核（阶段 3 / 4）
+  { path: '/groups/:id/questions', component: () => import('../views/Questions.vue'), meta: { requiresAuth: true } },
+  { path: '/groups/:id/exams', component: () => import('../views/TakeExam.vue'), meta: { requiresAuth: true } },
   { path: '/play/:mode/:groupId', component: () => import('../views/Play.vue'), meta: { requiresAuth: true } },
   { path: '/review', component: () => import('../views/Review.vue'), meta: { requiresAuth: true } },
   { path: '/mistakes', component: () => import('../views/Mistakes.vue'), meta: { requiresAuth: true } },

@@ -48,12 +48,12 @@
       <div class="groups-list mt-16">
         <div v-for="g in groups" :key="g.id" class="card group-item">
           <div class="group-row">
-            <div class="group-info" @click="$router.push(`/groups/${g.id}/words`)">
+            <div class="group-info" @click="$router.push(groupEntryPath(g))">
               <div class="group-name">{{ g.name }}</div>
               <div class="text-light mt-8">{{ g.description || '暂无描述' }} · {{ g.word_count }} 个条目</div>
             </div>
             <div class="group-actions" @click.stop>
-              <button class="btn btn-primary btn-sm" @click="$router.push(`/groups/${g.id}/words`)">进入 →</button>
+              <button class="btn btn-primary btn-sm" @click="$router.push(groupEntryPath(g))">进入 →</button>
               <template v-if="isAdmin">
                 <button class="btn btn-ghost btn-sm" @click="editGroup(g)">编辑</button>
                 <button class="btn btn-error btn-sm" @click="deleteGroup(g.id)">删除</button>
@@ -144,7 +144,14 @@ const subject = computed(() => route.params.subject || 'english')
 const category = computed(() => route.params.category || 'vocab')
 const subjectLabel = computed(() => `${stageName(stage.value)} · ${subjectName(stage.value, subject.value)}`)
 const categoryLabel = computed(() => categoryName(category.value))
-const supported = computed(() => ['vocab', 'knowledge'].includes(category.value))
+const supported = computed(() => ['vocab', 'knowledge', 'question', 'exam'].includes(category.value))
+
+// 分组「进入」目标：词汇/知识点 → 词条列表；题库 → 题目；考核 → 试卷
+function groupEntryPath(g) {
+  if (category.value === 'question') return `/groups/${g.id}/questions`
+  if (category.value === 'exam') return `/groups/${g.id}/exams`
+  return `/groups/${g.id}/words`
+}
 
 function switchCategory(key) {
   router.push(`/s/${stage.value}/${subject.value}/${key}`)

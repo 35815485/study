@@ -91,6 +91,43 @@ const STATEMENTS = [
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(stage_key, key)
   )`,
+  // 题库：单选题目（挂题库分组 category='question' 下）
+  `CREATE TABLE IF NOT EXISTS questions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id   INTEGER NOT NULL,
+    stem       TEXT NOT NULL,
+    option_a   TEXT NOT NULL,
+    option_b   TEXT NOT NULL,
+    option_c   TEXT,
+    option_d   TEXT,
+    answer     TEXT NOT NULL,
+    explain    TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+  )`,
+  // 考核：试卷（从题库抽题 + 限时，挂考核分组 category='exam' 下）
+  `CREATE TABLE IF NOT EXISTS exams (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id    INTEGER NOT NULL,
+    name        TEXT NOT NULL,
+    question_count INTEGER DEFAULT 10,
+    time_limit_minutes INTEGER DEFAULT 15,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+  )`,
+  // 答卷：孩子作答结果（独立统计）
+  `CREATE TABLE IF NOT EXISTS exam_records (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    exam_id     INTEGER NOT NULL,
+    user_id     INTEGER NOT NULL,
+    score       INTEGER DEFAULT 0,
+    total       INTEGER DEFAULT 0,
+    answers     TEXT DEFAULT '',
+    started_at  TEXT,
+    finished_at TEXT,
+    FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`,
   'CREATE INDEX IF NOT EXISTS idx_words_group      ON words(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_words_word_lower ON words(LOWER(word))',
   'CREATE INDEX IF NOT EXISTS idx_lr_user_word     ON learning_records(user_id, word_id)',

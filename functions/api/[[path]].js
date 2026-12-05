@@ -7,6 +7,8 @@ import subjects from '../../cf/routes/subjects.js';
 import review from '../../cf/routes/review.js';
 import io from '../../cf/routes/io.js';
 import media from '../../cf/routes/media.js';
+import questions from '../../cf/routes/questions.js';
+import exams from '../../cf/routes/exams.js';
 
 const app = new Hono();
 
@@ -30,6 +32,8 @@ app.route('/api', subjects);
 app.route('/api', review);
 app.route('/api', io);
 app.route('/api', media);
+app.route('/api', questions);
+app.route('/api', exams);
 
 app.all('/api/*', (c) => c.json({ error: 'API not found' }, 404));
 

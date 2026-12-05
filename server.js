@@ -389,7 +389,7 @@ app.get('/api/groups', auth, (req, res) => {
 app.post('/api/groups', auth, requireAdmin, (req, res) => {
   const { name, description } = req.body;
   const stage = req.body.stage || 'igcse';
-  const subject = req.body.subject || 'english';
+  const subject = req.body.subject || 'igcse';
   const category = req.body.category || 'vocab';
   if (!name) return res.status(400).json({ error: '分组名称不能为空' });
   const id = runInsert(
@@ -738,6 +738,184 @@ app.put('/api/groups/:id/mode-progress', auth, (req, res) => {
   res.json({ ok: true, mode, start_page: page });
 });
 
+// ============== 题库（阶段 3） / 考核（阶段 4） ==============
+
+// 校验题目
+function validateQuestionLocal(b) {
+  const stem = String((b && b.stem) || '').trim();
+  const optionA = String((b && b.option_a) || '').trim();
+  const optionB = String((b && b.option_b) || '').trim();
+  const optionC = String((b && b.option_c) || '').trim();
+  const optionD = String((b && b.option_d) || '').trim();
+  const answer = String((b && b.answer) || '').trim().toUpperCase();
+  const explain = String((b && b.explain) || '').trim();
+  if (!stem) return { error: '题干不能为空' };
+  if (!optionA || !optionB) return { error: '选项 A、B 不能为空' };
+  if (!optionC && optionD) return { error: '选项 D 需要先填写选项 C' };
+  if (!['A', 'B', 'C', 'D'].includes(answer)) return { error: '正确答案必须是 A/B/C/D 之一' };
+  if ((answer === 'C' || answer === 'D') && !optionC) return { error: '正确答案指向了未填写的选项' };
+  if (answer === 'D' && !optionD) return { error: '正确答案指向了未填写的选项 D' };
+  return { stem, option_a: optionA, option_b: optionB, option_c: optionC || null, option_d: optionD || null, answer, explain };
+}
+
+// 题库：题目列表（返回答案+解析，学习工具）
+app.get('/api/groups/:id/questions', auth, (req, res) => {
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [req.params.id]);
+  if (!group) return res.status(404).json({ error: '分组不存在' });
+  res.json(query('SELECT * FROM questions WHERE group_id = ? ORDER BY id ASC', [req.params.id]));
+});
+
+// 添加题目
+app.post('/api/groups/:id/questions', auth, requireAdmin, (req, res) => {
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [req.params.id]);
+  if (!group) return res.status(404).json({ error: '分组不存在' });
+  if (group.category !== 'question') return res.status(400).json({ error: '该分组不是题库分组' });
+  const v = validateQuestionLocal(req.body);
+  if (v.error) return res.status(400).json({ error: v.error });
+  const id = runInsert(
+    'INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [group.id, v.stem, v.option_a, v.option_b, v.option_c, v.option_d, v.answer, v.explain]);
+  res.json({ id, ...v });
+});
+
+// 编辑题目
+app.put('/api/questions/:id', auth, requireAdmin, (req, res) => {
+  const q = queryOne('SELECT * FROM questions WHERE id = ?', [req.params.id]);
+  if (!q) return res.status(404).json({ error: '题目不存在' });
+  const v = validateQuestionLocal(req.body);
+  if (v.error) return res.status(400).json({ error: v.error });
+  run('UPDATE questions SET stem = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, answer = ?, explain = ? WHERE id = ?',
+    [v.stem, v.option_a, v.option_b, v.option_c, v.option_d, v.answer, v.explain, q.id]);
+  res.json({ ok: true });
+});
+
+// 删除题目
+app.delete('/api/questions/:id', auth, requireAdmin, (req, res) => {
+  const cnt = runCheck('DELETE FROM questions WHERE id = ?', [req.params.id]);
+  if (cnt === 0) return res.status(404).json({ error: '题目不存在' });
+  res.json({ ok: true });
+});
+
+// 考核：建卷
+app.post('/api/groups/:id/exams', auth, requireAdmin, (req, res) => {
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [req.params.id]);
+  if (!group) return res.status(404).json({ error: '分组不存在' });
+  if (group.category !== 'exam') return res.status(400).json({ error: '该分组不是考核分组' });
+  const name = String((req.body && req.body.name) || '').trim();
+  if (!name) return res.status(400).json({ error: '卷名不能为空' });
+  const count = Math.max(1, Number(req.body && req.body.question_count) || 10);
+  const minutes = Math.max(1, Number(req.body && req.body.time_limit_minutes) || 15);
+  const id = runInsert(
+    'INSERT INTO exams (group_id, name, question_count, time_limit_minutes) VALUES (?, ?, ?, ?)',
+    [group.id, name, count, minutes]);
+  res.json({ id, name, question_count: count, time_limit_minutes: minutes });
+});
+
+// 试卷列表（含当前账号最佳成绩）
+app.get('/api/groups/:id/exams', auth, (req, res) => {
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [req.params.id]);
+  if (!group) return res.status(404).json({ error: '分组不存在' });
+  const rows = query('SELECT * FROM exams WHERE group_id = ? ORDER BY id ASC', [req.params.id]);
+  const mine = query(
+    'SELECT e.id AS exam_id, er.score, er.total, er.finished_at FROM exam_records er JOIN exams e ON e.id = er.exam_id WHERE er.user_id = ?',
+    [req.userId]);
+  const best = new Map();
+  mine.forEach(r => {
+    const cur = best.get(r.exam_id);
+    if (!cur || Number(r.score) > Number(cur.score)) best.set(r.exam_id, r);
+  });
+  res.json(rows.map(e => {
+    const b = best.get(Number(e.id));
+    return { ...e, question_count: Number(e.question_count) || 0, time_limit_minutes: Number(e.time_limit_minutes) || 0,
+      my_best_score: b ? Number(b.score) : null, my_best_total: b ? Number(b.total) : null, my_best_at: b ? b.finished_at : null };
+  }));
+});
+
+// 编辑试卷
+app.put('/api/exams/:id', auth, requireAdmin, (req, res) => {
+  const exam = queryOne('SELECT * FROM exams WHERE id = ?', [req.params.id]);
+  if (!exam) return res.status(404).json({ error: '试卷不存在' });
+  const name = String((req.body && req.body.name) || '').trim();
+  if (!name) return res.status(400).json({ error: '卷名不能为空' });
+  const count = Math.max(1, Number(req.body && req.body.question_count) || exam.question_count);
+  const minutes = Math.max(1, Number(req.body && req.body.time_limit_minutes) || exam.time_limit_minutes);
+  run('UPDATE exams SET name = ?, question_count = ?, time_limit_minutes = ? WHERE id = ?', [name, count, minutes, exam.id]);
+  res.json({ ok: true });
+});
+
+// 删除试卷（连带答卷）
+app.delete('/api/exams/:id', auth, requireAdmin, (req, res) => {
+  const exam = queryOne('SELECT * FROM exams WHERE id = ?', [req.params.id]);
+  if (!exam) return res.status(404).json({ error: '试卷不存在' });
+  run('DELETE FROM exam_records WHERE exam_id = ?', [exam.id]);
+  run('DELETE FROM exams WHERE id = ?', [exam.id]);
+  res.json({ ok: true });
+});
+
+// 抽题工具：同 stage+subject 下所有题库分组的题目
+function questionPool(group) {
+  const qGroups = query('SELECT id FROM groups WHERE stage = ? AND subject = ? AND category = ?', [group.stage, group.subject, 'question']);
+  let pool = [];
+  for (const g of qGroups) pool = pool.concat(query('SELECT * FROM questions WHERE group_id = ?', [g.id]));
+  return pool;
+}
+
+function shuffleArr(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 开始考试：随机抽题（不含答案）
+app.post('/api/exams/:id/start', auth, (req, res) => {
+  const exam = queryOne('SELECT * FROM exams WHERE id = ?', [req.params.id]);
+  if (!exam) return res.status(404).json({ error: '试卷不存在' });
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [exam.group_id]);
+  if (!group) return res.status(404).json({ error: '试卷分组不存在' });
+  const pool = questionPool(group);
+  if (!pool.length) return res.status(400).json({ error: '该学科下还没有题库题目' });
+  const count = Math.min(Number(exam.question_count) || 10, pool.length);
+  const picked = shuffleArr(pool).slice(0, count);
+  res.json({
+    exam_id: Number(exam.id), name: exam.name, time_limit_minutes: Number(exam.time_limit_minutes) || 15,
+    questions: picked.map(q => ({ id: q.id, stem: q.stem, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d }))
+  });
+});
+
+// 交卷：后端判分
+app.post('/api/exams/:id/submit', auth, (req, res) => {
+  const exam = queryOne('SELECT * FROM exams WHERE id = ?', [req.params.id]);
+  if (!exam) return res.status(404).json({ error: '试卷不存在' });
+  const group = queryOne('SELECT * FROM groups WHERE id = ?', [exam.group_id]);
+  const pool = questionPool(group);
+  const qMap = new Map(pool.map(q => [Number(q.id), q]));
+  const answers = (req.body && req.body.answers) || {};
+  const startedAt = (req.body && req.body.started_at) || null;
+  let score = 0, total = 0;
+  const detail = [];
+  for (const [qidStr, ans] of Object.entries(answers || {})) {
+    const q = qMap.get(Number(qidStr));
+    if (!q) continue;
+    total++;
+    const correct = String(ans).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
+    if (correct) score++;
+    detail.push({ question_id: Number(qidStr), stem: q.stem, answer: String(q.answer), chosen: String(ans || ''), correct, explain: q.explain || '' });
+  }
+  const recordId = runInsert(
+    'INSERT INTO exam_records (exam_id, user_id, score, total, answers, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [exam.id, req.userId, score, total, JSON.stringify(answers || {}), startedAt, new Date().toISOString()]);
+  res.json({ ok: true, record_id: recordId, score, total, percent: total ? Math.round((score / total) * 100) : 0, detail });
+});
+
+// 某卷历史成绩
+app.get('/api/exams/:id/records', auth, (req, res) => {
+  res.json(query('SELECT id, score, total, started_at, finished_at FROM exam_records WHERE exam_id = ? AND user_id = ? ORDER BY id DESC LIMIT 20',
+    [req.params.id, req.userId]));
+});
+
 // ============== 数据导出 / 导入（JSON v3） ==============
 
 const IO_VERSION = 3;
@@ -824,8 +1002,14 @@ function buildExport(userId, scope, groupId) {
     user_mode_progress: ump
       .filter(r => groupIds.has(Number(r.group_id)))
       .map(r => ({ group_id: Number(r.group_id), mode: r.mode, start_page: Number(r.start_page) || 1 })),
-    questions: [],
-    exams: []
+    // 题库 / 考核（阶段 3 / 4）
+    questions: scope === 'group'
+      ? query('SELECT * FROM questions WHERE group_id = ? ORDER BY id', [groupId])
+      : query('SELECT * FROM questions ORDER BY group_id, id'),
+    exams: scope === 'group'
+      ? query('SELECT * FROM exams WHERE group_id = ? ORDER BY id', [groupId])
+      : query('SELECT * FROM exams ORDER BY group_id, id'),
+    exam_records: scope === 'group' ? [] : query('SELECT * FROM exam_records')
   };
 }
 
@@ -1043,6 +1227,9 @@ function runImport(userId, data, mode) {
   const wordMap = new Map();
 
   if (mode === 'replace' && scope === 'full') {
+    db.run('DELETE FROM exam_records');
+    db.run('DELETE FROM exams');
+    db.run('DELETE FROM questions');
     db.run('DELETE FROM learning_records');
     db.run('DELETE FROM user_mode_progress');
     db.run('DELETE FROM mode_config');
@@ -1188,6 +1375,72 @@ function runImport(userId, data, mode) {
     if (old) db.run('UPDATE user_mode_progress SET start_page = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [page, old.id]);
     else db.run('INSERT INTO user_mode_progress (user_id, group_id, mode, start_page) VALUES (?, ?, ?, ?)',
       [userId, gid, m.mode, page]);
+  }
+
+  // ===== 题库题目（阶段 3）：按 group 映射 + 题干去重 =====
+  const qMap = new Map();
+  if (Array.isArray(data.questions) && data.questions.length) {
+    const qIndex = new Map();
+    for (const gid of new Set(groupMap.values())) {
+      query('SELECT id, stem FROM questions WHERE group_id = ?', [gid])
+        .forEach(r => qIndex.set(`${gid}|${String(r.stem || '').trim()}`, Number(r.id)));
+    }
+    for (const q of data.questions) {
+      const targetGid = groupMap.get(Number(q.group_id));
+      if (!targetGid) continue;
+      const stemKey = `${targetGid}|${String(q.stem || '').trim()}`;
+      const hitId = qIndex.get(stemKey);
+      if (hitId) {
+        db.run('UPDATE questions SET option_a = ?, option_b = ?, option_c = ?, option_d = ?, answer = ?, explain = ? WHERE id = ?',
+          [q.option_a || '', q.option_b || '', q.option_c || null, q.option_d || null,
+            String(q.answer || '').trim().toUpperCase(), q.explain || '', hitId]);
+        qMap.set(Number(q.id), hitId);
+      } else {
+        const newId = runInsert('INSERT INTO questions (group_id, stem, option_a, option_b, option_c, option_d, answer, explain, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [targetGid, q.stem, q.option_a || '', q.option_b || '', q.option_c || null, q.option_d || null,
+            String(q.answer || '').trim().toUpperCase(), q.explain || '', q.created_at || new Date().toISOString()]);
+        qIndex.set(stemKey, Number(newId));
+        qMap.set(Number(q.id), Number(newId));
+      }
+    }
+  }
+
+  // ===== 考核试卷（阶段 4）=====
+  const eMap = new Map();
+  if (Array.isArray(data.exams) && data.exams.length) {
+    const eIndex = new Map();
+    for (const gid of new Set(groupMap.values())) {
+      query('SELECT id, name FROM exams WHERE group_id = ?', [gid])
+        .forEach(r => eIndex.set(`${gid}|${String(r.name || '').trim()}`, Number(r.id)));
+    }
+    for (const e of data.exams) {
+      const targetGid = groupMap.get(Number(e.group_id));
+      if (!targetGid) continue;
+      const key = `${targetGid}|${String(e.name || '').trim()}`;
+      const hitId = eIndex.get(key);
+      if (hitId) {
+        db.run('UPDATE exams SET question_count = ?, time_limit_minutes = ? WHERE id = ?',
+          [Math.max(1, Number(e.question_count) || 10), Math.max(1, Number(e.time_limit_minutes) || 15), hitId]);
+        eMap.set(Number(e.id), hitId);
+      } else {
+        const newId = runInsert('INSERT INTO exams (group_id, name, question_count, time_limit_minutes, created_at) VALUES (?, ?, ?, ?, ?)',
+          [targetGid, e.name, Math.max(1, Number(e.question_count) || 10),
+            Math.max(1, Number(e.time_limit_minutes) || 15), e.created_at || new Date().toISOString()]);
+        eIndex.set(key, Number(newId));
+        eMap.set(Number(e.id), Number(newId));
+      }
+    }
+  }
+
+  // ===== 答卷（只恢复当前账号）=====
+  if (Array.isArray(data.exam_records) && data.exam_records.length) {
+    for (const r of data.exam_records) {
+      const eid = eMap.get(Number(r.exam_id));
+      if (!eid) continue;
+      db.run('INSERT INTO exam_records (exam_id, user_id, score, total, answers, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [eid, userId, Number(r.score) || 0, Number(r.total) || 0,
+          r.answers || '{}', r.started_at || null, r.finished_at || null]);
+    }
   }
 
   saveDatabase();

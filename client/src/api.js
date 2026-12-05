@@ -76,6 +76,21 @@ export const api = {
   updateWord: (id, word, englishDef, chineseDef) => request('PUT', `/words/${id}`, { word, englishDef, chineseDef }),
   deleteWord: (id) => request('DELETE', `/words/${id}`),
 
+  // 题库（阶段 3）
+  getQuestions: (groupId) => request('GET', `/groups/${groupId}/questions`),
+  createQuestion: (groupId, data) => request('POST', `/groups/${groupId}/questions`, data),
+  updateQuestion: (id, data) => request('PUT', `/questions/${id}`, data),
+  deleteQuestion: (id) => request('DELETE', `/questions/${id}`),
+
+  // 考核（阶段 4）
+  getExams: (groupId) => request('GET', `/groups/${groupId}/exams`),
+  createExam: (groupId, data) => request('POST', `/groups/${groupId}/exams`, data),
+  updateExam: (id, data) => request('PUT', `/exams/${id}`, data),
+  deleteExam: (id) => request('DELETE', `/exams/${id}`),
+  startExam: (id) => request('POST', `/exams/${id}/start`),
+  submitExam: (id, answers, startedAt) => request('POST', `/exams/${id}/submit`, { answers, started_at: startedAt }),
+  getExamRecords: (id) => request('GET', `/exams/${id}/records`),
+
   // 出词顺序与续学进度
   getProgress: (groupId) => request('GET', `/groups/${groupId}/progress`),
   saveProgress: (groupId, orderMode, lastWordId) =>
