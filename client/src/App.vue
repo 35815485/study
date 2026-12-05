@@ -9,7 +9,7 @@
 
         <nav class="nav-links">
           <router-link to="/" class="nav-link">🏠<span class="nav-text"> 首页</span></router-link>
-          <router-link to="/" class="nav-link">📚<span class="nav-text"> 学科</span></router-link>
+          <router-link to="/subjects" class="nav-link">📚<span class="nav-text"> 学科</span></router-link>
           <router-link to="/review" class="nav-link">🔄<span class="nav-text"> 复习</span></router-link>
           <router-link v-if="isAdmin" to="/admin/subjects" class="nav-link">⚙️<span class="nav-text"> 配置</span></router-link>
           <router-link v-if="isAdmin" to="/admin" class="nav-link">👑<span class="nav-text"> 账号</span></router-link>

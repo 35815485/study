@@ -3,6 +3,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 const routes = [
   { path: '/login', component: () => import('../views/Login.vue') },
   { path: '/', component: () => import('../views/Home.vue'), meta: { requiresAuth: true } },
+  // 学科页：独立出首页，导航「📚 学科」指向这里
+  { path: '/subjects', component: () => import('../views/Subjects.vue'), meta: { requiresAuth: true } },
   // 旧「英文(english)」入口兼容：统一并入 IGCSE 英语
   { path: '/s/english/:category', redirect: to => `/s/igcse/english/${to.params.category}` },
   { path: '/s/english', redirect: '/s/igcse/english/vocab' },
